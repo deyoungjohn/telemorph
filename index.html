@@ -2,2032 +2,462 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Telemorph — Telegram Theme Converter (.attheme ↔ .tgios-theme)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telemorph: convert Telegram themes between Android and iOS</title>
+<meta name="description" content="Convert Telegram themes between Android (.attheme) and iOS (.tgios-theme). Preview the theme, adjust its colors, then download it.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eaeff3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="64x64" href="icons8-telegram-logo-64.png">
-<link rel="shortcut icon" type="image/png" href="icons8-telegram-logo-64.png">
 
-<!-- Google Fonts: Newsreader (Editorial Serif) + Plus Jakarta Sans + JetBrains Mono -->
+<!-- Both families cover Cyrillic, which many Telegram theme names use -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 
 <style>
+  /* The page itself stays neutral. Color comes from the theme on the stage. */
   :root {
-    --bg-space-dark: #08090a;
-    --surface-canvas: #12110F;
-    --surface-card-hero: rgba(20, 20, 22, 0.72);
-    --surface-card-item: rgba(28, 28, 30, 0.45);
-    --surface-card-hover: rgba(38, 38, 42, 0.65);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-highlight: rgba(255, 255, 255, 0.16);
-    --text-primary: #f4efe6;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --badge-bg: rgba(255, 255, 255, 0.06);
-    --cta-bg: #ffffff;
-    --cta-text: #0f0e0c;
-    --accent-emerald: #34d399;
+    color-scheme: light dark;
+    --ground: #eaeff3;
+    --surface: #ffffff;
+    --ink: #17212b;
+    --ink-soft: #526170;
+    --line: #cfd8e0;
+    --control-line: #8594a2;
+    --action: #17212b;
+    --action-hover: #2b3a49;
+    --on-action: #ffffff;
+    --switch-track: #cfd8e0;
+    --switch-on: #ffffff;
+    --focus: #1b74bd;
+    --error: #b3261e;
+    --error-ground: #fbe9e7;
 
-    --font-serif: 'Newsreader', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-display: 'Unbounded', 'Onest', system-ui, sans-serif;
+    --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-    --radius-full: 9999px;
-    --radius-3xl: 32px;
-    --radius-2xl: 24px;
-    --radius-xl: 16px;
-    --radius-lg: 12px;
+    --gutter: clamp(16px, 3.4vw, 48px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0e1621;
+      --surface: #17212b;
+      --ink: #f2f6f9;
+      --ink-soft: #9fb0c0;
+      --line: #2a3846;
+      --control-line: #64788b;
+      --action: #f2f6f9;
+      --action-hover: #d3dee7;
+      --on-action: #17212b;
+      --switch-track: #17212b;
+      --switch-on: #34475a;
+      --focus: #5eb5f7;
+      --error: #ffb4ab;
+      --error-ground: #3a1e1e;
+    }
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  .hidden { display: none !important; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
 
-  /* Base Canvas & Space Atmospheric Starfield */
   body {
-    background-color: #080b11;
-    color: var(--text-primary);
-    font-family: var(--font-sans);
     min-height: 100vh;
-    position: relative;
-    overflow-x: hidden;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 16px/1.5 var(--font-body);
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  [tabindex="-1"]:focus { outline: none; }
+  .icon {
+    width: 1.25em; height: 1.25em; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
   }
 
-  .container {
-    position: relative;
-    z-index: 1;
-    max-width: 1420px;
-    margin: 0 auto;
-    padding: 24px 32px 64px;
+  .site-header, main, .site-footer {
+    width: 100%;
+    max-width: 1520px;
+    margin-inline: auto;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
   }
+  .site-header { padding-block: 20px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 500 16px/1 var(--font-display); }
+  .brand svg { width: 30px; height: 26px; }
+  main { flex: 1; }
+  .site-footer { padding-block: 32px; color: var(--ink-soft); font-size: 14px; }
 
-  /* Top Navigation Bar */
-  .top-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 24px;
-    padding: 6px 0;
-  }
-  .top-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .brand-emblem {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-  }
-  .brand-title {
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: #ffffff;
-  }
-  .brand-badge {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    padding: 3px 8px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: var(--text-secondary);
-  }
-
-  /* Main Dual-Column Grid */
-  .main-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  /* Desktop Equal Height Requirement */
+  /* ---------- Workspace ---------- */
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
   @media (min-width: 1024px) {
-    .main-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
-      gap: 28px;
-      align-items: stretch; /* STRICT EQUAL HEIGHT */
+    .workspace {
+      grid-template-columns: minmax(320px, 392px) minmax(0, 1fr);
+      gap: clamp(32px, 4vw, 64px);
+      align-items: start;
     }
-
-    .hero-upload-card,
-    .preview-panel {
-      height: 100%;
-      min-height: 740px;
-      display: flex;
-      flex-direction: column;
-    }
+    .panel { position: sticky; top: 24px; }
   }
 
-  /* Translucent Glass Cards (Hackodds Specification) */
-  .hero-upload-card,
-  .preview-panel {
-    position: relative;
-    border-radius: var(--radius-3xl);
-    padding: 32px 28px;
-    overflow: hidden;
-    transition: border-color 0.25s ease, background 0.25s ease;
-  }
-  .hero-upload-card {
-    background: rgba(13, 16, 21, 0.68);
-    backdrop-filter: blur(20px) saturate(130%);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-  }
-  .preview-panel {
-    background: rgba(14, 17, 23, 0.38);
-    backdrop-filter: blur(10px) saturate(120%);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 1px 0 rgba(255, 255, 255, 0.10);
-  }
-  .hero-upload-card:hover,
-  .preview-panel:hover {
-    border-color: rgba(255, 255, 255, 0.16);
-  }
-
-  /* Hero Card Header */
-  .hero-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-  }
-  .card-brand-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
-  .hero-chip {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-  }
-  .hero-telemetry {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-  }
-
-  /* 3D Rotating Wireframe Globe */
-  @keyframes spinSlow {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  @keyframes spinReverseSlow {
-    from { transform: rotate(360deg); }
-    to { transform: rotate(0deg); }
-  }
-  @keyframes globePulse {
-    0%, 100% { opacity: 0.3; transform: scale(1); }
-    50% { opacity: 0.6; transform: scale(1.02); }
-  }
-  .globe-container {
-    position: relative;
-    width: 110px;
-    height: 110px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 4px auto 18px;
-  }
-  .globe-orbit-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: 1px dashed rgba(255, 255, 255, 0.2);
-    animation: spinSlow 28s linear infinite;
-  }
-  .globe-svg {
-    position: absolute;
-    inset: 6px;
-    width: 98px;
-    height: 98px;
-    color: rgba(255, 255, 255, 0.3);
-  }
-  .globe-ellipse-horizontal {
-    animation: spinReverseSlow 20s linear infinite;
-    transform-origin: center;
-  }
-  .globe-ellipse-vertical {
-    animation: globePulse 4s ease-in-out infinite;
-    transform-origin: center;
-    stroke: rgba(255, 255, 255, 0.28);
-  }
-  .globe-counter {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-  }
-  .globe-count-val {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.1;
+  h1 {
+    font: 500 clamp(25px, 1.1rem + 2vw, 31px)/1.22 var(--font-display);
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
-  .globe-count-lbl {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 8px;
-    letter-spacing: 0.18em;
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
+  .intro { margin-top: 14px; color: var(--ink-soft); max-width: 52ch; }
+  h2 { font: 600 20px/1.3 var(--font-body); }
+  h3 { font: 600 15px/1.4 var(--font-body); }
 
-  /* Hero Headline with Newsreader Italic */
-  .hero-text-block {
-    text-align: center;
-    margin-bottom: 22px;
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 10px 20px;
+    border: 1px solid transparent; border-radius: 12px;
+    font-weight: 600; line-height: 1.25; text-align: center;
   }
-  .hero-headline {
-    font-size: 2.15rem;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.025em;
-    color: #ffffff;
-    margin-bottom: 8px;
-  }
-  .editorial-italic {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-weight: 400;
-    color: #ffffff;
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.28);
-    text-underline-offset: 6px;
-  }
-  .hero-subtitle {
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--text-secondary);
-    max-width: 420px;
-    margin: 0 auto;
-  }
+  .btn-primary { background: var(--action); color: var(--on-action); }
+  .btn-primary:hover { background: var(--action-hover); }
+  .btn-secondary { background: transparent; border-color: var(--control-line); }
+  .btn-secondary:hover { background: var(--surface); }
+  .btn:disabled { opacity: 0.6; cursor: progress; }
 
-  /* Direction Switcher Capsule - Clean Color Change, No Glow */
-  .direction-toggle-wrap {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 16px;
-  }
-  .direction-toggle {
-    display: inline-flex;
-    align-items: center;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    padding: 4px;
-    gap: 4px;
-    box-shadow: none; /* NO GLOW */
-  }
-  .format-label {
-    padding: 7px 16px;
-    border-radius: var(--radius-full);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-muted);
-    border: 1px solid transparent;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-    box-shadow: none; /* NO GLOW */
-  }
-  .format-label.active-source,
-  .format-label.active-target {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: var(--border-highlight);
-    color: var(--text-primary);
-    box-shadow: none; /* NO GLOW */
-  }
-  .swap-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  /* ---------- Choosing a theme ---------- */
+  .source { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .dropzone {
+    display: flex; align-items: center; gap: 16px;
+    padding: 24px 20px;
+    border: 2px dashed var(--control-line); border-radius: 16px;
+    background: var(--surface);
     cursor: pointer;
-    font-size: 14px;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.25s ease;
-    box-shadow: none; /* NO GLOW */
   }
-  .swap-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.22);
-    transform: rotate(180deg);
-  }
+  .dropzone .icon { width: 28px; height: 28px; }
+  .dropzone strong { display: block; font-weight: 600; }
+  .dropzone small { display: block; font-size: 14px; color: var(--ink-soft); text-wrap: balance; }
+  .dropzone:hover, body.dragging .dropzone { border-color: var(--ink); border-style: solid; }
+  #fileInput:focus-visible + .dropzone { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  /* Input Tabs - Clean Color Change, No Glow */
-  .input-tabs-wrap {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 16px;
+  .field-label { display: block; margin-bottom: 8px; font-weight: 600; }
+  .link-row { display: flex; gap: 8px; }
+  .link-row input {
+    flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px;
+    border: 1px solid var(--control-line); border-radius: 12px;
+    background: var(--surface);
   }
-  .input-tabs {
-    display: inline-flex;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    padding: 4px;
-    gap: 4px;
-    box-shadow: none; /* NO GLOW */
+  .link-row input::placeholder { color: var(--ink-soft); opacity: 1; }
+  .examples { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: 14px; color: var(--ink-soft); }
+  .examples button {
+    min-height: 44px; border: 0; background: none;
+    color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
   }
-  .tab-btn {
-    padding: 7px 18px;
-    border-radius: var(--radius-full);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-muted);
-    background: transparent;
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    box-shadow: none; /* NO GLOW */
-  }
-  .tab-btn.active {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: var(--border-highlight);
-    color: var(--text-primary);
-    box-shadow: none; /* NO GLOW */
-  }
-  .tab-btn:hover:not(.active) {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.04);
-  }
+  .examples button:hover { text-decoration-thickness: 2px; }
 
-  /* Upload Area (Dropzone) */
-  .upload-area {
-    position: relative;
-    border: 1.5px dashed rgba(255, 255, 255, 0.12);
-    border-radius: var(--radius-2xl);
-    padding: 32px 20px;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.02);
-    cursor: pointer;
-    transition: all 0.25s ease;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 180px;
+  /* ---------- Loaded theme ---------- */
+  .loaded { margin-top: 28px; }
+  .loaded-card {
+    display: flex; gap: 16px; align-items: center;
+    padding: 14px; border-radius: 16px; background: var(--surface);
   }
-  .upload-area:hover,
-  .upload-area.dragover {
-    border-color: rgba(255, 255, 255, 0.32);
-    background: rgba(255, 255, 255, 0.045);
+  .loaded-thumb { width: 52px; height: 76px; flex: none; border-radius: 9px; }
+  .loaded-text { flex: 1; min-width: 0; }
+  .loaded-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .loaded-meta { margin-top: 4px; font-size: 14px; color: var(--ink-soft); }
+  .loaded-note { margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
+  .text-btn {
+    min-height: 44px; border: 0; background: none;
+    font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
   }
-  .upload-area.has-file {
-    border-style: solid;
-    border-color: rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.03);
-  }
-  .upload-area input[type="file"] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-    width: 100%;
-    height: 100%;
-  }
-  .drop-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 12px;
-    color: #ffffff;
-  }
-  #uploadPlaceholder h3 {
-    font-size: 15px;
-    font-weight: 600;
-    color: #ffffff;
-    margin-bottom: 4px;
-  }
-  #uploadPlaceholder p {
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-  .file-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-  .file-info-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: rgba(52, 211, 153, 0.15);
-    border: 1px solid var(--accent-emerald);
-    color: var(--accent-emerald);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .theme-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: #ffffff;
-  }
-  .filename {
-    font-size: 15px;
-    font-weight: 600;
-    color: #ffffff;
-    word-break: break-all;
-    max-width: 320px;
-  }
-  .filesize {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-  .remove-btn {
-    margin-top: 4px;
-    padding: 5px 14px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: var(--text-secondary);
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-  .remove-btn:hover {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.3);
-    color: #ef4444;
-  }
+  .loaded .text-btn { margin-top: 4px; }
+  .convert-bar { margin-top: 12px; }
+  .convert-bar .btn { width: 100%; min-height: 54px; }
 
-  /* URL Card */
-  .url-card {
-    border-radius: var(--radius-2xl);
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid var(--border-subtle);
-    padding: 22px 20px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .url-card-header h3 {
-    font-size: 14px;
-    font-weight: 600;
-    color: #ffffff;
-    margin-bottom: 4px;
-  }
-  .url-card-header p {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 14px;
-  }
-  .url-input-group {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .url-input {
-    flex: 1;
-    padding: 11px 16px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-subtle);
-    color: #ffffff;
-    font-size: 13px;
-    outline: none;
-    transition: border-color 0.2s ease;
-  }
-  .url-input:focus {
-    border-color: rgba(255, 255, 255, 0.3);
-  }
-  .url-fetch-btn {
-    padding: 11px 20px;
-    border-radius: var(--radius-full);
-    background: #ffffff;
-    color: #0f0e0c;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    transition: background 0.18s ease;
-    white-space: nowrap;
-  }
-  .url-fetch-btn:hover {
-    background: #ede9e1;
-  }
-  .url-examples {
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-  .url-examples-title {
-    display: block;
-    margin-bottom: 6px;
-  }
-  .example-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .example-pill {
-    padding: 4px 10px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    color: var(--text-secondary);
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .example-pill:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-  }
+  .status-msg { margin-top: 16px; font-size: 15px; }
+  .status-msg:empty { display: none; }
+  .status-msg.info { color: var(--ink-soft); }
+  .status-msg.error { padding: 12px 14px; border-radius: 12px; background: var(--error-ground); color: var(--error); }
 
-  /* Embedded Wallpaper Preview */
-  .wallpaper-preview {
-    margin-top: 14px;
-    border-radius: var(--radius-xl);
+  .loading-spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid currentColor; border-right-color: transparent;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  /* ---------- Stage ---------- */
+  .stage-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+    min-height: 44px; margin-bottom: 14px;
+  }
+  .stage-head h2 { min-width: 0; overflow-wrap: anywhere; }
+  .view-switch { display: none; padding: 3px; border-radius: 12px; background: var(--switch-track); }
+  .view-switch button {
+    min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px;
+    background: none; font-size: 15px; font-weight: 500;
+  }
+  .view-switch button[aria-pressed="true"] { background: var(--switch-on); }
+
+  .stage {
+    display: flex; justify-content: center; align-items: center;
+    gap: clamp(16px, 5%, 64px);
+    padding: clamp(24px, 4.5vw, 52px) clamp(16px, 4vw, 48px);
+    border-radius: 32px;
     overflow: hidden;
+  }
+
+  @media (max-width: 639px) {
+    .view-switch { display: flex; width: 100%; }
+    .view-switch button { flex: 1; }
+    .stage { margin-inline: calc(var(--gutter) * -1); border-radius: 0; }
+    .stage[data-view="chat"] .chat-list-mockup,
+    .stage[data-view="list"] .chat-mockup { display: none; }
+  }
+
+  /* ---------- Phone mockups (colors are set inline from the theme) ---------- */
+  .chat-mockup, .chat-list-mockup {
     position: relative;
-    max-height: 120px;
+    flex: 0 1 288px; min-width: 0; height: 572px;
+    display: flex; flex-direction: column;
+    border: 7px solid #10161c; border-radius: 38px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 26px 44px -20px rgb(0 0 0 / 0.55);
+    font-size: 13px; line-height: 1.35;
   }
-  .wallpaper-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+  .mock-header, .mock-list-header { display: flex; align-items: center; gap: 10px; padding: 18px 14px 11px; }
+  .mock-avatar, .mock-list-avatar, .mock-chat-avatar, .mock-send-btn, .mock-list-fab {
+    display: grid; place-items: center; flex: none; border-radius: 50%;
   }
-  .wp-label {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 6px;
-    background: rgba(0, 0, 0, 0.7);
-    font-size: 11px;
-    text-align: center;
-    color: #ffffff;
-  }
+  .mock-avatar { width: 34px; height: 34px; font-size: 12px; font-weight: 600; }
+  .mock-header > div:last-child { min-width: 0; }
+  .mock-title, .mock-chat-name, .mock-chat-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mock-title { font-weight: 600; font-size: 14px; }
+  .mock-subtitle { font-size: 11px; opacity: 0.72; }
 
-  /* Status Message */
-  .status-msg {
-    margin-top: 14px;
-    padding: 10px 14px;
-    border-radius: var(--radius-lg);
-    font-size: 12px;
-    display: none;
-  }
-  .status-msg.info {
-    display: block;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
-  }
-  .status-msg.error {
-    display: block;
-    background: rgba(239, 68, 68, 0.12);
-    border: 1px solid rgba(239, 68, 68, 0.25);
-    color: #f87171;
-  }
+  .mock-messages { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 12px 10px; }
+  .mock-pattern-layer { position: absolute; inset: 0; background: url('telegram-pattern.svg') center / 340px auto; }
+  .mock-date { position: relative; text-align: center; margin-bottom: auto; }
+  .mock-date span { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+  .mock-bubble { position: relative; max-width: 84%; padding: 7px 11px 5px; border-radius: 15px; }
+  .mock-bubble.incoming { align-self: flex-start; border-bottom-left-radius: 4px; }
+  .mock-bubble.outgoing { align-self: flex-end; border-bottom-right-radius: 4px; }
+  .bubble-time { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 10px; opacity: 0.75; }
+  .bubble-check, .mock-read-check { display: inline-flex; }
+  .bubble-check .icon, .mock-read-check .icon { width: 14px; height: 14px; }
 
-  /* Primary Hero CTA (Neatly Rounded White Pill Button) */
-  .hero-cta-box {
-    margin-top: 20px;
-  }
-  .convert-btn {
-    width: 100%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 15px 28px;
-    border-radius: var(--radius-full); /* FULL PILL */
-    background: #ffffff;
-    color: #0f0e0c;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    border: none;
-    cursor: pointer;
-    opacity: 0.55;
-    pointer-events: none;
-    transition: background 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-  }
-  .convert-btn.ready {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .convert-btn.ready:hover {
-    background: #ede9e1;
-    transform: translateY(-1px);
-  }
-  .convert-btn.ready:active {
-    transform: scale(0.98);
-  }
-  .convert-btn-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: rgba(15, 14, 12, 0.09);
-    font-size: 13px;
-    font-weight: 700;
-    transition: transform 0.2s ease;
-  }
-  .convert-btn:hover .convert-btn-icon {
-    transform: translateX(3px);
-  }
+  .mock-input-bar { display: flex; align-items: center; gap: 8px; padding: 9px 10px 14px; }
+  .mock-input-field { flex: 1; padding: 7px 13px; border-radius: 17px; }
+  .mock-send-btn { width: 32px; height: 32px; }
 
-  /* Right Theme Preview Card */
-  .preview-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .preview-header-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .preview-badge-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent-emerald);
-  }
-  .preview-header-title {
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: #ffffff;
-  }
-  .preview-theme-title {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
-  .preview-panel-body {
-    flex: 1;
-    overflow-y: auto;
-  }
-  .preview-panel-body::-webkit-scrollbar {
-    width: 6px;
-  }
-  .preview-panel-body::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .preview-panel-body::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: var(--radius-full);
-  }
+  .mock-list-avatar { width: 30px; height: 30px; }
+  .mock-list-title { flex: 1; font-size: 16px; font-weight: 600; }
+  .mock-folder-tabs { display: flex; gap: 2px; padding: 7px 10px; overflow: hidden; }
+  .mock-folder-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 14px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .mock-pill-badge, .mock-unread-badge { flex: none; min-width: 18px; padding: 1px 5px; border-radius: 9px; font-size: 10px; font-weight: 600; text-align: center; }
+  .mock-chat-items { flex: 1; min-height: 0; overflow: hidden; }
+  .mock-chat-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+  .mock-chat-avatar { width: 40px; height: 40px; font-size: 13px; font-weight: 600; color: #fff; }
+  .mock-chat-body { flex: 1; min-width: 0; }
+  .mock-chat-line1, .mock-chat-line2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mock-chat-name { font-weight: 600; }
+  .mock-chat-time { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 11px; }
+  .mock-chat-msg { font-size: 12px; }
+  .mock-list-fab { position: absolute; right: 14px; bottom: 68px; width: 44px; height: 44px; font-size: 16px; }
+  .mock-list-bottom-bar { display: flex; padding: 8px 6px 12px; }
+  .mock-bottom-tab { flex: 1; display: grid; justify-items: center; gap: 1px; font-size: 10px; }
+  .mock-bottom-tab .icon { width: 20px; height: 20px; }
 
-  /* Empty State */
-  .preview-empty-state {
-    text-align: center;
-    padding: 80px 20px;
-    color: var(--text-muted);
-  }
-  .empty-icon-wrap {
-    width: 64px;
-    height: 64px;
-    border-radius: var(--radius-2xl);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 16px;
-    color: var(--text-secondary);
-  }
-  .preview-empty-state h4 {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 6px;
-  }
-  .preview-empty-state p {
-    font-size: 13px;
-    max-width: 360px;
-    margin: 0 auto;
-    line-height: 1.5;
-  }
-
-  /* Color Swatches Grid */
-  .color-palette-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-  }
-  .palette-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: #ffffff;
-  }
-  .palette-hint {
-    font-size: 11px;
-    color: var(--text-muted);
-  }
+  /* ---------- Color editor ---------- */
+  .editor { margin-top: 32px; }
+  .editor-intro { margin-top: 2px; color: var(--ink-soft); }
+  .editor-group { margin-top: 22px; }
   .color-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 8px;
-    margin-bottom: 22px;
+    display: grid; gap: 4px 12px; margin: 8px -10px 0;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr));
   }
   .color-swatch {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 12px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-  .color-swatch:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--border-highlight);
-  }
-  .swatch-circle {
     position: relative;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    overflow: hidden;
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; padding: 8px 10px; border-radius: 12px; cursor: pointer;
   }
-  .swatch-picker-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .swatch-info {
-    flex: 1;
-    min-width: 0;
-  }
-  .swatch-label {
-    display: block;
-    font-size: 10px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .swatch-hex {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-primary);
-    font-weight: 500;
-  }
-  .swatch-edit-icon {
-    font-size: 11px;
-    color: var(--text-muted);
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
-  .color-swatch:hover .swatch-edit-icon {
-    opacity: 1;
-  }
+  .color-swatch:hover { background: var(--surface); }
+  .color-swatch:focus-within:has(:focus-visible) { outline: 3px solid var(--focus); }
+  .swatch-circle { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--control-line); }
+  .swatch-picker-input { position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; opacity: 0; cursor: pointer; }
+  .swatch-label { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; }
+  .swatch-hex { display: block; font-size: 13px; line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
-  /* Opacity Control Card */
-  .opacity-control-card {
-    border-radius: var(--radius-2xl);
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    padding: 14px 18px;
-    margin-bottom: 22px;
-  }
-  .opacity-control-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-  .opacity-control-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .opacity-val-badge {
-    padding: 3px 10px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: #ffffff;
-  }
-  .opacity-slider {
-    width: 100%;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 5px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.12);
-    outline: none;
-  }
-  .opacity-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #ffffff;
-    cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  }
+  .opacity-row { margin-top: 24px; max-width: 480px; }
+  .opacity-row > div { display: flex; justify-content: space-between; gap: 16px; }
+  .opacity-row output { color: var(--ink-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .opacity-row label { font-weight: 600; font-size: 15px; }
+  .opacity-slider { display: block; width: 100%; height: 44px; accent-color: var(--action); cursor: pointer; }
 
-  /* Dual Side-by-Side Mockups */
-  .mockups-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
+  /* ---------- Result ---------- */
+  .result-area { display: none; margin-top: 48px; padding-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 0; }
+  .result-area.visible { display: grid; gap: 40px; }
+  @media (min-width: 900px) {
+    .result-area.visible { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px clamp(40px, 6vw, 96px); }
   }
-  .mockup-column {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .mockup-column-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
-  .chat-mockup,
-  .chat-list-mockup {
-    height: 460px;
-    border-radius: var(--radius-2xl);
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    background: #000000;
-  }
+  .result-title { font: 500 clamp(22px, 1rem + 1.4vw, 28px)/1.25 var(--font-display); letter-spacing: -0.02em; }
+  .result-stats { margin-top: 8px; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .result-files .btn { margin-top: 20px; }
+  .result-wp { display: flex; gap: 20px; align-items: center; margin-top: 28px; }
+  .result-wp .btn { margin-top: 12px; }
+  .result-wp p { color: var(--ink-soft); font-size: 15px; }
+  .wp-thumb { flex: none; width: 84px; height: 148px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--line); cursor: zoom-in; }
+  .wp-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .steps { margin-top: 16px; padding-left: 1.5em; display: grid; gap: 14px; max-width: 58ch; }
+  .steps li { padding-left: 6px; }
+  .steps li::marker { font-weight: 600; }
+  @media (max-width: 479px) { .result-files > .btn { width: 100%; } }
 
-  /* Mockup Headers */
-  .mock-header {
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    z-index: 3;
-  }
-  .mock-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-    flex-shrink: 0;
-  }
-  .mock-title {
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  .mock-subtitle {
-    font-size: 10px;
-    opacity: 0.65;
-  }
-
-  /* Mock Messages Container & Authentic Pattern Layer */
-  .chat-mockup .mock-messages {
-    position: relative;
-    padding: 12px;
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  .chat-mockup .mock-pattern-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: center repeat;
-    background-size: 360px auto;
-    background-image: url('telegram-pattern.svg'), url('https://telegram.org/img/tgme/pattern.svg?1');
-    mix-blend-mode: normal;
-    z-index: 1;
-  }
-  .chat-mockup .mock-bubble {
-    position: relative;
-    z-index: 2;
-    max-width: 80%;
-    padding: 8px 12px;
-    border-radius: 12px;
-    line-height: 1.4;
-    font-size: 13px;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-    transition: background 0.1s ease;
-  }
-  .chat-mockup .mock-bubble.incoming {
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
-  }
-  .chat-mockup .mock-bubble.outgoing {
-    align-self: flex-end;
-    border-bottom-right-radius: 4px;
-  }
-  .chat-mockup .mock-bubble .bubble-time {
-    font-size: 10px;
-    opacity: 0.65;
-    text-align: right;
-    margin-top: 2px;
-  }
-  .chat-mockup .mock-bubble .bubble-check {
-    font-size: 10px;
-    margin-left: 3px;
-  }
-
-  /* Mock Input Bar */
-  .chat-mockup .mock-input-bar {
-    position: relative;
-    z-index: 3;
-    padding: 8px 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .chat-mockup .mock-input-field {
-    flex: 1;
-    padding: 7px 12px;
-    border-radius: var(--radius-full);
-    font-size: 13px;
-  }
-  .chat-mockup .mock-send-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    flex-shrink: 0;
-  }
-
-  /* Chat List Mockup */
-  .mock-list-header {
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    z-index: 2;
-  }
-  .mock-list-avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .mock-list-title {
-    flex: 1;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .mock-list-actions {
-    display: flex;
-    gap: 12px;
-    font-size: 13px;
-  }
-  .mock-folder-tabs {
-    display: flex;
-    padding: 0 10px;
-    gap: 6px;
-    overflow-x: auto;
-  }
-  .mock-folder-pill {
-    padding: 6px 10px;
-    font-size: 11px;
-    font-weight: 500;
-    border-radius: var(--radius-full);
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .mock-pill-badge {
-    padding: 1px 6px;
-    border-radius: var(--radius-full);
-    font-size: 10px;
-    font-weight: 700;
-  }
-  .mock-pill-badge-subtle {
-    opacity: 0.6;
-    font-size: 10px;
-  }
-  .mock-chat-items {
-    flex: 1;
-    overflow-y: auto;
-  }
-  .mock-chat-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-  }
-  .mock-chat-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .mock-chat-body {
-    flex: 1;
-    min-width: 0;
-  }
-  .mock-chat-line1 {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 2px;
-  }
-  .mock-chat-name {
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .mock-chat-time {
-    font-size: 10px;
-    flex-shrink: 0;
-  }
-  .mock-chat-line2 {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .mock-chat-msg {
-    font-size: 11px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .mock-unread-badge {
-    padding: 1px 6px;
-    border-radius: var(--radius-full);
-    font-size: 10px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .mock-list-fab {
-    position: absolute;
-    bottom: 46px;
-    right: 14px;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    z-index: 4;
-  }
-  .mock-list-bottom-bar {
-    display: flex;
-    justify-content: space-around;
-    padding: 6px 0;
-    z-index: 2;
-  }
-  .mock-bottom-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    font-size: 9px;
-  }
-  .mock-bottom-icon {
-    position: relative;
-    font-size: 14px;
-  }
-  .mock-bottom-badge {
-    position: absolute;
-    top: -4px;
-    right: -8px;
-    padding: 0 4px;
-    border-radius: var(--radius-full);
-    font-size: 8px;
-    font-weight: 700;
-  }
-
-  /* Result Area (Glassmorphic) */
-  .result-area {
-    margin-top: 32px;
-    border-radius: var(--radius-3xl);
-    background: radial-gradient(120% 120% at 50% 10%, rgba(28, 28, 32, 0.85) 0%, rgba(12, 12, 14, 0.94) 100%);
-    backdrop-filter: blur(28px);
-    -webkit-backdrop-filter: blur(28px);
-    border: 1px solid var(--border-subtle);
-    box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
-    padding: 36px 32px;
-    display: none;
-  }
-  .result-area.visible {
-    display: block;
-    animation: fadeIn 0.3s ease forwards;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .result-header {
-    margin-bottom: 24px;
-  }
-  .result-badge-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
-  }
-  .result-success-badge {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: var(--radius-full);
-    background: rgba(52, 211, 153, 0.15);
-    border: 1px solid var(--accent-emerald);
-    color: var(--accent-emerald);
-  }
-  .result-stats {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-  .result-title {
-    font-size: 1.8rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: #ffffff;
-  }
-
-  /* Result Download Actions (Pill Buttons) */
-  .download-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-  .download-btn,
-  .download-wp-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 26px;
-    border-radius: var(--radius-full);
-    font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    transition: all 0.18s ease;
-  }
-  .download-btn {
-    background: #ffffff;
-    color: #0f0e0c;
-  }
-  .download-btn:hover {
-    background: #ede9e1;
-    transform: translateY(-1px);
-  }
-  .download-wp-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--border-highlight);
-    color: #ffffff;
-  }
-  .download-wp-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
-    transform: translateY(-1px);
-  }
-
-  /* Result Wallpaper Card */
-  .result-wp-card {
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    padding: 18px 22px;
-    border-radius: var(--radius-2xl);
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    margin-bottom: 24px;
-  }
-  .wp-thumb-box {
-    width: 72px;
-    height: 120px;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    cursor: pointer;
-  }
-  .wp-thumb-box img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .wp-card-details {
-    flex: 1;
-  }
-  .wp-badge-tag {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-  }
-  .wp-card-details h4 {
-    font-size: 15px;
-    color: #ffffff;
-    margin-bottom: 4px;
-  }
-  .wp-card-details p {
-    font-size: 12px;
-    color: var(--text-muted);
-    line-height: 1.5;
-    margin-bottom: 12px;
-  }
-  .download-wp-btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--border-highlight);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.18s ease;
-  }
-  .download-wp-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  /* iOS Guide Card */
-  .ios-guide-card {
-    border-radius: var(--radius-2xl);
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border-subtle);
-    padding: 24px;
-  }
-  .guide-title-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-  .guide-title-row h4 {
-    font-size: 15px;
-    font-weight: 600;
-    color: #ffffff;
-  }
-  .guide-intro {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-  }
-  .ios-guide-steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px;
-    margin-bottom: 16px;
-  }
-  .guide-step-item {
-    display: flex;
-    gap: 10px;
-  }
-  .step-circle {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: #ffffff;
-    flex-shrink: 0;
-  }
-  .step-circle.done {
-    background: rgba(52, 211, 153, 0.15);
-    border-color: var(--accent-emerald);
-    color: var(--accent-emerald);
-  }
-  .step-text strong {
-    display: block;
-    font-size: 12px;
-    color: #ffffff;
-    margin-bottom: 2px;
-  }
-  .step-text p {
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.4;
-  }
-  .guide-path-badge {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.08);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: #ffffff;
-    margin: 4px 0;
-  }
-  .guide-tip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    padding: 36px 16px 20px;
-    color: var(--text-muted);
-    font-size: 12px;
-  }
-
-  .hidden { display: none !important; }
-
-  /* Responsive Breakpoints */
+  /* On phones and tablets the main action stays within reach while editing */
   @media (max-width: 1023px) {
-    .container {
-      padding: 16px 16px 40px;
+    body.is-loaded:not(.is-converted) .convert-bar {
+      position: fixed; z-index: 10; inset: auto 0 0;
+      margin: 0; background: var(--ground); border-top: 1px solid var(--line);
+      padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom));
     }
-    .main-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .hero-upload-card,
-    .preview-panel {
-      min-height: auto;
-      padding: 24px 18px;
-      border-radius: var(--radius-2xl);
-    }
-    .mockups-grid {
-      grid-template-columns: 1fr;
-    }
-    .chat-mockup,
-    .chat-list-mockup {
-      height: 420px;
-    }
+    body.is-loaded:not(.is-converted) .site-footer { padding-bottom: 116px; }
+    /* Keep keyboard focus from landing under the bar */
+    html:has(.is-loaded) { scroll-padding-bottom: 96px; }
   }
 
-  /* Rotating Space Background Globe Canvas - Full Viewport */
-  .space-globe-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    z-index: 0;
+  @media (prefers-reduced-motion: reduce) {
+    .loading-spinner { animation-duration: 3s; }
   }
-
-  /* Mockup dual containers and missing sub-classes */
-  .mockups-dual-container,
-  .mockups-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 18px;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  @media (max-width: 768px) {
-    .mockups-dual-container,
-    .mockups-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  .opacity-slider-row {
-    margin: 10px 0;
-  }
-  .opacity-hint {
-    font-size: 11px;
-    color: var(--text-muted);
-    line-height: 1.45;
-  }
-  .mock-read-check {
-    font-weight: 700;
-    margin-right: 2px;
-  }
-  .mock-chat-badge {
-    padding: 1px 6px;
-    border-radius: var(--radius-full);
-    font-size: 10px;
-    font-weight: 700;
-    margin-left: 6px;
-    flex-shrink: 0;
-  }
-  .mock-chat-draft {
-    color: #ef4444;
-    font-weight: 600;
-  }
-  .mock-pinned-icon {
-    font-size: 10px;
-    opacity: 0.6;
-    margin-left: 4px;
-  }
-
 </style>
 </head>
 <body>
 
-<!-- Fixed Planet Horizon Curve -->
-<canvas id="spaceGlobeCanvas" class="space-globe-canvas"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13 3v6h6M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24"><path d="m2 12.5 4.5 4.5L16 7.5M12 16l1 1 9-9.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5 17.500 10"/></symbol>
+  <symbol id="i-chats" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.500"/><circle cx="9" cy="16" r="2.500"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c1.800 2.500 5.200 2.500 7 0M9 9.500v.5M15 9.500v.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+</svg>
 
-<div class="container">
-  <!-- Top Navigation -->
-  <header class="top-nav">
-    <div class="top-brand">
-      <div class="brand-emblem">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.28 1.28L3 12l5.8 1.9a2 2 0 0 1 1.28 1.28L12 21l1.9-5.8a2 2 0 0 1 1.28-1.28L21 12l-5.8-1.9a2 2 0 0 1-1.28-1.28L12 3Z"/></svg>
-      </div>
-      <span class="brand-title">Telemorph</span>
-      <span class="brand-badge">STUDIO</span>
-    </div>
-    </header>
+<header class="site-header">
+  <span class="brand">
+    <svg viewBox="0 0 30 26" aria-hidden="true"><path d="M8 1h9a7 7 0 0 1 0 14H6l-5 4V8a7 7 0 0 1 7-7z" fill="#6ba587"/><path d="M22 8h-9a7 7 0 0 0 0 14h11l5 4V15a7 7 0 0 0-7-7z" fill="currentColor"/></svg>
+    Telemorph
+  </span>
+</header>
 
-  <!-- Main Dual-Column Grid (Equal Height on Desktop) -->
-  <div class="main-grid">
-    <!-- Left Hero & Upload Card -->
-    <div class="hero-upload-card" id="heroUploadCard">
-      <div class="hero-card-header">
-        <div class="card-brand-row">
-          <span class="hero-chip">CONVERSION ENGINE</span>
-          <span class="hero-telemetry" id="engineStatusText">385 KEYS · BI-DIRECTIONAL</span>
+<main>
+  <div class="workspace">
+    <section class="panel" aria-label="Your theme">
+      <h1>Move Telegram themes between Android and iOS</h1>
+      <p class="intro">Open a theme from one phone, adjust its colors if you like, and download it for the other.</p>
+
+      <div class="source" id="source" tabindex="-1">
+        <div>
+          <input class="visually-hidden" type="file" id="fileInput">
+          <label class="dropzone" for="fileInput">
+            <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+            <span>
+              <strong>Choose or drop a theme file</strong>
+              <small>.attheme from Android or .tgios-theme from iOS</small>
+            </span>
+          </label>
         </div>
-      </div>
-
-      <!-- 3D Rotating Wireframe Globe -->
-      <div class="globe-container">
-        <div class="globe-orbit-ring"></div>
-        <svg class="globe-svg" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-          <circle cx="50" cy="50" r="46" stroke="rgba(255,255,255,0.22)"/>
-          <ellipse cx="50" cy="50" rx="46" ry="18" stroke-dasharray="3 2" class="globe-ellipse-horizontal"/>
-          <ellipse cx="50" cy="50" rx="20" ry="46" class="globe-ellipse-vertical"/>
-          <ellipse cx="50" cy="50" rx="35" ry="46" stroke="rgba(255,255,255,0.12)"/>
-          <line x1="50" y1="4" x2="50" y2="96" stroke="rgba(255,255,255,0.15)"/>
-          <line x1="4" y1="50" x2="96" y2="50" stroke="rgba(255,255,255,0.15)"/>
-        </svg>
-        <div class="globe-counter">
-        </div>
-      </div>
-
-      <!-- Hero Titles with Newsreader Italic -->
-      <div class="hero-text-block">
-        <h1 class="hero-headline">Every Telegram theme, <span class="editorial-italic">flawlessly morphed.</span></h1>
-        <p class="hero-subtitle">Bi-directional theme metamorphosis between Android (.attheme / links) and iOS (.tgios-theme) with authentic wallpaper extraction.</p>
-      </div>
-
-      <!-- Direction Switcher Capsule (No Glow) -->
-      <div class="direction-toggle-wrap">
-        <div class="direction-toggle">
-          <div class="format-label active-source" id="sourceLabel">.attheme (Android)</div>
-          <button class="swap-btn" id="swapBtn" title="Swap direction">⇄</button>
-          <div class="format-label active-target" id="targetLabel">.tgios-theme (iOS)</div>
-        </div>
-      </div>
-
-      <!-- Input Tabs (No Glow) -->
-      <div class="input-tabs-wrap">
-        <div class="input-tabs">
-          <button class="tab-btn active" id="tabUpload">📁 Upload File</button>
-          <button class="tab-btn" id="tabUrl">🔗 From Link / URL</button>
-        </div>
-      </div>
-
-      <!-- File Upload Area -->
-      <div class="upload-area" id="uploadArea">
-        <input type="file" id="fileInput" accept=".attheme,.tgios-theme">
-        <div id="uploadPlaceholder">
-          <div class="drop-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <form id="urlForm" novalidate>
+          <label class="field-label" for="urlInput">Or paste a theme link</label>
+          <div class="link-row">
+            <input type="url" id="urlInput" placeholder="t.me/addtheme/…" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button class="btn btn-primary" id="urlFetchBtn"><span id="fetchBtnText">Open</span></button>
           </div>
-          <h3>Drop theme file here</h3>
-          <p id="acceptHint">Accepts .attheme or .tgios-theme · Click to browse</p>
-        </div>
-        <div class="file-info hidden" id="fileInfo">
-          <div class="file-info-icon">✓</div>
-          <div class="theme-badge hidden" id="themeBadge"></div>
-          <div class="filename" id="fileName"></div>
-          <div class="filesize" id="fileSize"></div>
-          <button class="remove-btn" id="removeBtn">✕ Remove</button>
-        </div>
+          <div class="examples">
+            <span>Try one:</span>
+            <button type="button" data-example="https://t.me/addtheme/rAMg7bX2JlPQadda">Сон-трава</button>
+            <button type="button" data-example="https://t.me/addtheme/KrcU0SSuGkLNUnAD">Forest winter</button>
+            <button type="button" data-example="https://t.me/addtheme/L7miqKys0D2TZQ0C">Первый снег</button>
+          </div>
+        </form>
       </div>
 
-      <!-- URL Input Area -->
-      <div class="url-card hidden" id="urlCard">
-        <div class="url-card-header">
-          <h3>Enter Telegram Theme Link or URL</h3>
-          <p>Paste a <code>t.me/addtheme/...</code> or <code>t.me/bg/...</code> link or direct theme file URL.</p>
-        </div>
-        <div class="url-input-group">
-          <input type="text" class="url-input" id="urlInput" placeholder="https://t.me/addtheme/rAMg7bX2JlPQadda">
-          <button class="url-fetch-btn" id="urlFetchBtn">
-            <span id="fetchBtnText">Load Theme</span>
-          </button>
-        </div>
-        <div class="url-examples">
-          <span class="url-examples-title">Try an example link:</span>
-          <div class="example-pills">
-            <span class="example-pill" onclick="setExampleUrl('https://t.me/addtheme/rAMg7bX2JlPQadda')">🌿 Сон-трава</span>
-            <span class="example-pill" onclick="setExampleUrl('https://t.me/addtheme/KrcU0SSuGkLNUnAD')">🎨 KrcU0SSuGk</span>
-            <span class="example-pill" onclick="setExampleUrl('https://t.me/addtheme/L7miqKys0D2TZQ0C')">🌌 L7miqKys0D</span>
+      <div class="loaded hidden" id="loaded" tabindex="-1">
+        <div class="loaded-card">
+          <div class="loaded-thumb" id="loadedThumb"></div>
+          <div class="loaded-text">
+            <p class="loaded-name" id="fileName"></p>
+            <p class="loaded-meta" id="fileSize"></p>
           </div>
         </div>
-      </div>
-
-      <!-- Embedded Wallpaper Preview -->
-      <div class="wallpaper-preview hidden" id="wallpaperPreview">
-        <img id="wallpaperImg" src="" alt="Wallpaper Preview">
-        <div class="wp-label">Embedded wallpaper extracted</div>
-      </div>
-
-      <!-- Status Message -->
-      <div class="status-msg" id="statusMsg"></div>
-
-      <!-- Primary Action Button (White Pill CTA) -->
-      <div class="hero-cta-box">
-        <button class="convert-btn" id="convertBtn">
-          <span class="convert-btn-text">Convert Theme</span>
-          <span class="convert-btn-icon">→</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Right Theme Preview Card (Matching Height on Desktop) -->
-    <div class="preview-panel" id="previewPanel">
-      <div class="preview-panel-header">
-        <div class="preview-header-left">
-          <span class="preview-badge-dot"></span>
-          <span class="preview-header-title">Theme Preview</span>
-        </div>
-        <span class="preview-theme-title" id="previewThemeTitle"></span>
-      </div>
-
-      <div class="preview-panel-body" id="previewContent">
-        <div class="preview-empty-state">
-          <div class="empty-icon-wrap">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m9 9 6 6m0-6-6 6"/></svg>
-          </div>
-          <h4>No Theme Loaded Yet</h4>
-          <p>Drop an .attheme or .tgios-theme file or paste a Telegram link on the left to extract colors, customize bubble translucency, and preview dual mockups in real-time.</p>
+        <p class="loaded-note hidden" id="loadedNote">Telegram links share only the background, so the other colors here are matched to it. For the exact colors, open the theme's .attheme file.</p>
+        <button class="text-btn" id="removeBtn">Choose another theme</button>
+        <div class="convert-bar">
+          <button class="btn btn-primary" id="convertBtn">Convert to iOS</button>
         </div>
       </div>
-    </div>
+
+      <p class="status-msg" id="statusMsg" role="status"></p>
+    </section>
+
+    <section aria-labelledby="previewThemeTitle">
+      <div class="stage-head">
+        <h2 id="previewThemeTitle">Sample theme</h2>
+        <div class="view-switch" role="group" aria-label="Preview screen">
+          <button data-view="chat" aria-pressed="true">Conversation</button>
+          <button data-view="list" aria-pressed="false">Chat list</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" data-view="chat" role="img" aria-label="Preview of the theme on a chat list and a conversation"></div>
+      <div class="editor hidden" id="editor"></div>
+    </section>
   </div>
 
-  <!-- Result Area -->
-  <div class="result-area" id="resultArea">
-    <div class="result-header">
-      <div class="result-badge-row">
-        <span class="result-success-badge">✓ SUCCESS</span>
-        <span class="result-stats" id="resultStats"></span>
-      </div>
-      <h2 class="result-title">Conversion Complete</h2>
-    </div>
-
-    <!-- Download Actions (Pill Buttons) -->
-    <div class="download-actions">
-      <button class="download-btn" id="downloadBtn">
-        <span>⬇</span>
-        <span id="downloadBtnText">Download Converted Theme</span>
-        <span>→</span>
-      </button>
-      <button class="download-wp-btn hidden" id="downloadWpBtn">
-        <span>🖼</span>
-        <span>Download Wallpaper Image</span>
-        <span>→</span>
-      </button>
-    </div>
-
-    <!-- Extracted Wallpaper Box (for iOS) -->
-    <div class="result-wp-card hidden" id="resultWpCard">
-      <div class="wp-thumb-box" id="resultWpThumbBox" title="Click to view full resolution image">
-        <img id="resultWpThumb" src="" alt="Extracted Theme Wallpaper">
-      </div>
-      <div class="wp-card-details">
-        <span class="wp-badge-tag" id="resultWpBadge">Extracted Wallpaper</span>
-        <h4 id="resultWpFilename">wallpaper.jpg</h4>
-        <p>iOS Telegram themes do not bundle custom background images automatically. Download this high-resolution image and apply it in Telegram Settings to complete the look!</p>
-        <button class="download-wp-btn-secondary" id="downloadWpBtnSecondary">
-          <span>🖼 Download Wallpaper</span>
-        </button>
+  <section class="result-area" id="resultArea" aria-labelledby="resultTitle">
+    <div class="result-files">
+      <h2 class="result-title" id="resultTitle" tabindex="-1">Your iOS theme is ready</h2>
+      <p class="result-stats" id="resultStats"></p>
+      <button class="btn btn-primary" id="downloadBtn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download theme</button>
+      <div class="result-wp hidden" id="resultWpCard">
+        <button class="wp-thumb" id="resultWpThumbBox" aria-label="Open the wallpaper full size"><img id="resultWpThumb" alt=""></button>
+        <div>
+          <h3>Wallpaper</h3>
+          <p>iOS theme files can't carry a background image, so it comes separately.</p>
+          <button class="btn btn-secondary" id="downloadWpBtn">Download wallpaper</button>
+        </div>
       </div>
     </div>
-
-    <!-- iOS Setup Guide -->
-    <div class="ios-guide-card hidden" id="iosGuideCard">
-      <div class="guide-title-row">
-        <span>📱</span>
-        <h4>How to Apply This Theme &amp; Wallpaper on Telegram iOS</h4>
-      </div>
-      <p class="guide-intro">
-        Unlike Android, Telegram on iOS does not embed custom background photos into <code>.tgios-theme</code> files. Follow these simple steps on your iPhone or iPad:
-      </p>
-      <div class="ios-guide-steps">
-        <div class="guide-step-item">
-          <div class="step-circle">1</div>
-          <div class="step-text">
-            <strong>Download Both Files</strong>
-            <p>Download the <code>.tgios-theme</code> file and the wallpaper image.</p>
-          </div>
-        </div>
-        <div class="guide-step-item">
-          <div class="step-circle">2</div>
-          <div class="step-text">
-            <strong>Save Wallpaper to Photos</strong>
-            <p>Save the downloaded image to your iPhone's <strong>Photos</strong> app.</p>
-          </div>
-        </div>
-        <div class="guide-step-item">
-          <div class="step-circle">3</div>
-          <div class="step-text">
-            <strong>Apply Theme in Telegram</strong>
-            <p>Send the <code>.tgios-theme</code> file to your Saved Messages or AirDrop. Tap the file in chat, then tap <strong>Apply Theme</strong>.</p>
-          </div>
-        </div>
-        <div class="guide-step-item">
-          <div class="step-circle">4</div>
-          <div class="step-text">
-            <strong>Set Chat Wallpaper in Settings</strong>
-            <p>In Telegram, go to <span class="guide-path-badge">Settings ⚙️ ➔ Appearance ➔ Chat Wallpaper</span>, tap <strong>Choose from Photos</strong>, and tap <strong>Set</strong>.</p>
-          </div>
-        </div>
-        <div class="guide-step-item">
-          <div class="step-circle done">✓</div>
-          <div class="step-text">
-            <strong>All Done! 🎉</strong>
-            <p>Your Telegram UI matches the original theme with authentic colors, glassmorphism, and custom background!</p>
-          </div>
-        </div>
-      </div>
-      <div class="guide-tip">
-        <span>💡</span>
-        <span>Tip: You can change or re-align the wallpaper anytime under <strong>Settings > Appearance > Chat Wallpaper</strong> in Telegram.</span>
-      </div>
+    <div>
+      <h2>Apply it in Telegram</h2>
+      <ol class="steps" id="iosSteps">
+        <li>Send the theme file to your Saved Messages, or AirDrop it to your iPhone.</li>
+        <li>Tap the file in the chat, then tap Apply Theme.</li>
+        <li>Save the wallpaper to Photos.</li>
+        <li>In Telegram, open Settings, Appearance, Chat Wallpaper. Choose the image from Photos and tap Set.</li>
+      </ol>
+      <ol class="steps hidden" id="androidSteps">
+        <li>Send the theme file to your Saved Messages.</li>
+        <li>Open it in Telegram on your Android phone.</li>
+        <li>Check the preview, then tap Apply.</li>
+      </ol>
     </div>
-  </div>
+  </section>
+</main>
 
-  <footer>
-    <p>Telemorph &bull; Theme conversion runs locally in your browser. Compatible with Telegram on iOS, Android, and Desktop.</p>
-  </footer>
-</div>
+<footer class="site-footer">
+  <p>Theme files are converted on your device. Links are fetched from Telegram first.</p>
+</footer>
 
 <script>
-
-// ============================================================
-//  3D ROTATING SPACE BACKGROUND GLOBE ANIMATION
-// ============================================================
-(function initSpaceGlobe() {
-  const canvas = document.getElementById('spaceGlobeCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  let width = 0, height = 0;
-  let dpr = 1;
-  let rotation = 0;
-  let animId = null;
-
-  // Generate fixed background stars
-  const stars = [];
-  function initStars() {
-    stars.length = 0;
-    const starCount = 110;
-    for (let i = 0; i < starCount; i++) {
-      stars.push({
-        x: Math.random(),
-        y: Math.random(),
-        r: Math.random() < 0.7 ? 0.9 : (Math.random() < 0.85 ? 1.4 : 2.0),
-        alpha: 0.35 + Math.random() * 0.65,
-        twinkleSpeed: 0.01 + Math.random() * 0.02,
-        twinklePhase: Math.random() * Math.PI * 2
-      });
-    }
-  }
-  initStars();
-
-  // Generate telemetry nodes on sphere
-  const telemetryNodes = [];
-  function initNodes() {
-    telemetryNodes.length = 0;
-    for (let i = 0; i < 90; i++) {
-      telemetryNodes.push({
-        lat: -65 + Math.random() * 130,
-        lon: Math.random() * 360,
-        size: Math.random() < 0.8 ? 1.8 : 2.6
-      });
-    }
-  }
-  initNodes();
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
-    ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform before scaling
-    ctx.scale(dpr, dpr);
-  }
-
-  window.addEventListener('resize', resize);
-  resize();
-
-  const TILT = 23.5 * (Math.PI / 180);
-  const cosT = Math.cos(TILT);
-  const sinT = Math.sin(TILT);
-
-  function project(lat, lon, r, rot) {
-    const phi = lat * (Math.PI / 180);
-    const theta = lon * (Math.PI / 180) + rot;
-
-    const x0 = r * Math.cos(phi) * Math.sin(theta);
-    const y0 = r * Math.sin(phi);
-    const z0 = r * Math.cos(phi) * Math.cos(theta);
-
-    const y1 = y0 * cosT - z0 * sinT;
-    const z1 = y0 * sinT + z0 * cosT;
-    const x1 = x0;
-
-    return { x: x1, y: y1, z: z1 };
-  }
-
-  let frameCount = 0;
-  function render() {
-    frameCount++;
-    rotation += 0.0028;
-    ctx.clearRect(0, 0, width, height);
-
-    // 1. Cosmic Background Gradient & Nebula
-    const bgGrad = ctx.createRadialGradient(width * 0.75, height * 0.35, 80, width * 0.75, height * 0.35, Math.max(width, height) * 0.9);
-    bgGrad.addColorStop(0, '#121822');
-    bgGrad.addColorStop(0.45, '#0c1017');
-    bgGrad.addColorStop(1, '#07090d');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Soft celestial blue haze in upper-right
-    const hazeGrad = ctx.createRadialGradient(width * 0.82, height * 0.28, 40, width * 0.82, height * 0.28, width * 0.5);
-    hazeGrad.addColorStop(0, 'rgba(60, 100, 155, 0.16)');
-    hazeGrad.addColorStop(0.7, 'rgba(30, 55, 90, 0.05)');
-    hazeGrad.addColorStop(1, 'transparent');
-    ctx.fillStyle = hazeGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // 2. Render Twinkling Stars
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      const twinkle = Math.sin(frameCount * s.twinkleSpeed + s.twinklePhase);
-      const currentAlpha = Math.max(0.15, Math.min(1.0, s.alpha + twinkle * 0.25));
-      ctx.fillStyle = `rgba(225, 238, 255, ${currentAlpha.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 3. Globe Geometry & Center
-    const isDesktop = width >= 1024;
-    const cx = isDesktop ? width * 0.80 : width * 0.65;
-    const cy = isDesktop ? height * 0.56 : height * 0.48;
-    const radius = isDesktop 
-      ? Math.max(Math.min(width, height) * 0.54, 380)
-      : Math.min(width, height) * 0.46;
-
-    // Atmospheric Outer Glow Bloom
-    const bloomGrad = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.35, radius * 0.75, cx, cy, radius * 1.35);
-    bloomGrad.addColorStop(0, 'rgba(130, 185, 255, 0.22)');
-    bloomGrad.addColorStop(0.55, 'rgba(65, 115, 185, 0.09)');
-    bloomGrad.addColorStop(1, 'transparent');
-    ctx.fillStyle = bloomGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.35, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Dark Sphere Base with subtle lighting
-    const sphereGrad = ctx.createRadialGradient(cx - radius * 0.42, cy - radius * 0.42, radius * 0.1, cx, cy, radius);
-    sphereGrad.addColorStop(0, 'rgba(22, 30, 42, 0.90)');
-    sphereGrad.addColorStop(0.65, 'rgba(13, 17, 24, 0.96)');
-    sphereGrad.addColorStop(1, 'rgba(8, 10, 14, 0.99)');
-    ctx.fillStyle = sphereGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clip to sphere for 3D grid lines and nodes
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius - 0.5, 0, Math.PI * 2);
-    ctx.clip();
-
-    // 4. Parallels (Latitudes)
-    const latStep = 16;
-    for (let lat = -68; lat <= 68; lat += latStep) {
-      ctx.beginPath();
-      let first = true;
-      for (let lon = 0; lon <= 360; lon += 5) {
-        const p = project(lat, lon, radius, rotation);
-        const px = cx + p.x;
-        const py = cy + p.y;
-        if (first) {
-          ctx.moveTo(px, py);
-          first = false;
-        } else {
-          ctx.lineTo(px, py);
-        }
-      }
-      if (lat === 0) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 1.6;
-      } else {
-        ctx.strokeStyle = 'rgba(200, 228, 255, 0.28)';
-        ctx.lineWidth = 0.85;
-      }
-      ctx.stroke();
-    }
-
-    // 5. Meridians (Longitudes)
-    const lonStep = 20;
-    for (let lon = 0; lon < 360; lon += lonStep) {
-      ctx.beginPath();
-      let first = true;
-      for (let lat = -90; lat <= 90; lat += 4) {
-        const p = project(lat, lon, radius, rotation);
-        const px = cx + p.x;
-        const py = cy + p.y;
-        if (first) {
-          ctx.moveTo(px, py);
-          first = false;
-        } else {
-          ctx.lineTo(px, py);
-        }
-      }
-      ctx.strokeStyle = 'rgba(190, 222, 255, 0.24)';
-      ctx.lineWidth = 0.85;
-      ctx.stroke();
-    }
-
-    // 6. Rotating Telemetry Nodes / Dots
-    for (let i = 0; i < telemetryNodes.length; i++) {
-      const node = telemetryNodes[i];
-      const p = project(node.lat, node.lon, radius, rotation);
-      if (p.z > 0) {
-        const alpha = 0.45 + 0.55 * (p.z / radius);
-        ctx.fillStyle = `rgba(220, 245, 255, ${alpha.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(cx + p.x, cy + p.y, node.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // 7. Spherical 3D Volume Depth Shading
-    const depthGrad = ctx.createRadialGradient(cx - radius * 0.5, cy - radius * 0.5, radius * 0.2, cx, cy, radius);
-    depthGrad.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
-    depthGrad.addColorStop(0.55, 'transparent');
-    depthGrad.addColorStop(0.9, 'rgba(5, 7, 10, 0.65)');
-    depthGrad.addColorStop(1, 'rgba(4, 5, 8, 0.88)');
-    ctx.fillStyle = depthGrad;
-    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-    ctx.restore();
-
-    // 8. Planet Perimeter Outline
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // 9. Luminous Horizon Crescent Edge (Atmospheric Limb Arc)
-    // Arc spanning from ~145 deg to ~295 deg (facing upper-left)
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, Math.PI * 0.80, Math.PI * 1.62);
-    
-    // Outer atmospheric halo
-    ctx.strokeStyle = 'rgba(140, 200, 255, 0.45)';
-    ctx.lineWidth = 6;
-    ctx.shadowColor = 'rgba(160, 215, 255, 0.85)';
-    ctx.shadowBlur = 24;
-    ctx.stroke();
-
-    // Core white atmospheric rim stroke
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, Math.PI * 0.80, Math.PI * 1.62);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    ctx.lineWidth = 2.5;
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
-    ctx.shadowBlur = 12;
-    ctx.stroke();
-
-    ctx.restore();
-
-    animId = requestAnimationFrame(render);
-  }
-
-  document.addEventListener('visibilitychange', function() {
-    if (document.hidden) {
-      if (animId) cancelAnimationFrame(animId);
-      animId = null;
-    } else {
-      if (!animId) animId = requestAnimationFrame(render);
-    }
-  });
-
-  animId = requestAnimationFrame(render);
-})();
 
 // ============================================================
 //  TELEMORPH - TELEGRAM THEME CONVERTER
@@ -2037,7 +467,6 @@
 
 // --- State ---
 let conversionDirection = 'android-to-ios'; // or 'ios-to-android'
-let currentInputTab = 'upload'; // 'upload' or 'url'
 let parsedTheme = null;    // { colors: {key: hexARGB}, wallpaperBlob: Blob|null, sourceFormat: string, meta: {} }
 let convertedData = null;  // { blob: Blob, filename: string, keyCount: number }
 let customBubbleOpacity = null; // null = use extracted theme opacity; or number 10-100
@@ -2045,46 +474,62 @@ let extractedBubbleOpacity = 100; // Original opacity from uploaded theme
 let activeInRGB = { r: 255, g: 255, b: 255 };
 let activeOutRGB = { r: 238, g: 255, b: 222 };
 
-// --- DOM refs ---
-const sourceLabel = document.getElementById('sourceLabel');
-const targetLabel = document.getElementById('targetLabel');
-const swapBtn = document.getElementById('swapBtn');
-const tabUpload = document.getElementById('tabUpload');
-const tabUrl = document.getElementById('tabUrl');
-const uploadArea = document.getElementById('uploadArea');
-const urlCard = document.getElementById('urlCard');
-const urlInput = document.getElementById('urlInput');
-const urlFetchBtn = document.getElementById('urlFetchBtn');
-const fetchBtnText = document.getElementById('fetchBtnText');
-const fileInput = document.getElementById('fileInput');
-const uploadPlaceholder = document.getElementById('uploadPlaceholder');
-const fileInfoEl = document.getElementById('fileInfo');
-const fileNameEl = document.getElementById('fileName');
-const fileSizeEl = document.getElementById('fileSize');
-const themeBadge = document.getElementById('themeBadge');
-const removeBtn = document.getElementById('removeBtn');
-const acceptHint = document.getElementById('acceptHint');
-const previewPanel = document.getElementById('previewPanel');
-const previewContent = document.getElementById('previewContent');
-const previewThemeTitle = document.getElementById('previewThemeTitle');
-const convertBtn = document.getElementById('convertBtn');
-const resultArea = document.getElementById('resultArea');
-const resultStats = document.getElementById('resultStats');
-const downloadBtn = document.getElementById('downloadBtn');
-const downloadBtnText = document.getElementById('downloadBtnText');
-const downloadWpBtn = document.getElementById('downloadWpBtn');
-const resultWpCard = document.getElementById('resultWpCard');
-const resultWpThumb = document.getElementById('resultWpThumb');
-const resultWpThumbBox = document.getElementById('resultWpThumbBox');
-const resultWpFilename = document.getElementById('resultWpFilename');
-const resultWpBadge = document.getElementById('resultWpBadge');
-const downloadWpBtnSecondary = document.getElementById('downloadWpBtnSecondary');
-const iosGuideCard = document.getElementById('iosGuideCard');
-
+let previewImageUrl = null; // object URL of the wallpaper on the stage
 let convertedWallpaperData = null; // { blob: Blob, filename: string }
-const statusMsg = document.getElementById('statusMsg');
-const wallpaperPreview = document.getElementById('wallpaperPreview');
-const wallpaperImg = document.getElementById('wallpaperImg');
+
+// --- DOM refs ---
+const $ = (id) => document.getElementById(id);
+const sourceEl = $('source');
+const urlForm = $('urlForm');
+const urlInput = $('urlInput');
+const urlFetchBtn = $('urlFetchBtn');
+const fetchBtnText = $('fetchBtnText');
+const exampleBtns = document.querySelectorAll('[data-example]');
+const fileInput = $('fileInput');
+const loadedEl = $('loaded');
+const loadedThumb = $('loadedThumb');
+const loadedNote = $('loadedNote');
+const fileNameEl = $('fileName');
+const fileSizeEl = $('fileSize');
+const removeBtn = $('removeBtn');
+const convertBtn = $('convertBtn');
+const statusMsg = $('statusMsg');
+const stage = $('stage');
+const editor = $('editor');
+const previewThemeTitle = $('previewThemeTitle');
+const resultArea = $('resultArea');
+const resultTitle = $('resultTitle');
+const resultStats = $('resultStats');
+const downloadBtn = $('downloadBtn');
+const downloadWpBtn = $('downloadWpBtn');
+const resultWpCard = $('resultWpCard');
+const resultWpThumb = $('resultWpThumb');
+const resultWpThumbBox = $('resultWpThumbBox');
+
+// Shown until a theme is opened, so the page never starts empty
+const SAMPLE_THEME = {
+  sourceFormat: 'attheme',
+  wallpaperBlob: null,
+  wallpaperColors: ['dbddbb', '6ba587', 'd5d88d', '88b884'],
+  meta: { title: 'Sample theme' },
+  colors: {
+    actionBarDefault: 'ffffffff',
+    actionBarDefaultTitle: 'ff1c2b24',
+    actionBarDefaultIcon: 'ff2f7d5b',
+    windowBackgroundWhite: 'ffffffff',
+    windowBackgroundWhiteBlackText: 'ff1c2b24',
+    chat_wallpaper: 'ffdbddbb',
+    chat_inBubble: 'ffffffff',
+    chat_inText: 'ff1c2b24',
+    chat_outBubble: 'ffe3f6c8',
+    chat_outText: 'ff1c2b24',
+    chat_messagePanelBackground: 'ffffffff',
+    chat_serviceBackground: '803a5c48',
+    chats_unreadCounter: 'ff2f7d5b',
+    chats_name: 'ff1c2b24',
+    chats_message: 'ff64746c',
+  },
+};
 
 // ============================================================
 //  COLOR CONVERSION UTILITIES
@@ -3253,7 +1698,7 @@ function generateTgiosTheme385(name, palette, isDark) {
     'chat.inputPanel.panelControlAccent': accent,
     'chat.inputPanel.panelControl': secondaryText,
     'chat.inputPanel.panelControlDisabled': '1e' + secondaryText,
-    'chat.inputPanel.inputBg': isDarkTheme ? '1ed6d6d6' : '1e000000',
+    'chat.inputPanel.inputBg': isDark ? '1ed6d6d6' : '1e000000',
     'chat.inputPanel.inputStroke': panelBg,
     'chat.inputPanel.inputPlaceholder': '33' + secondaryText,
     'chat.inputPanel.inputText': inputText,
@@ -3772,7 +2217,7 @@ function updatePreviewMockupElement(theme, label, newHex, cleanHex) {
       break;
     }
     case 'Unread Badge': {
-      document.querySelectorAll('.mock-unread-badge, .mock-pill-badge, .mock-bottom-badge').forEach(el => {
+      document.querySelectorAll('.mock-unread-badge, .mock-pill-badge').forEach(el => {
         el.style.background = newHex;
         el.style.color = isDarkColor ? '#ffffff' : '#000000';
       });
@@ -3832,13 +2277,17 @@ function updatePreviewMockupElement(theme, label, newHex, cleanHex) {
     }
     case 'Wallpaper': {
       if (!theme.wallpaperBlob) {
+        const many = theme.wallpaperColors && theme.wallpaperColors.length > 1;
+        const css = many ? meshCSS(theme.wallpaperColors) : newHex;
         const msgs = document.querySelector('.chat-mockup .mock-messages');
-        if (msgs) msgs.style.background = newHex;
+        if (msgs) msgs.style.background = css;
+        stage.style.background = css;
+        loadedThumb.style.background = css;
       }
       break;
     }
     case 'Service BG': {
-      const srv = document.querySelector('.chat-mockup .mock-messages span');
+      const srv = document.querySelector('.mock-date span');
       if (srv) {
         srv.style.background = newHex;
         srv.style.color = isDarkColor ? '#fff' : '#000';
@@ -3852,15 +2301,11 @@ function updatePreviewMockupElement(theme, label, newHex, cleanHex) {
 //  PREVIEW RENDERING
 // ============================================================
 
-function renderPreview(theme) {
+function renderPreview(theme, isSample = false) {
   const colors = theme.colors;
   const isAndroid = theme.sourceFormat === 'attheme' || theme.sourceFormat === 'telegram-slug';
 
-  if (theme.meta && theme.meta.title) {
-    previewThemeTitle.textContent = theme.meta.title;
-  } else {
-    previewThemeTitle.textContent = '';
-  }
+  previewThemeTitle.textContent = isSample ? 'Sample theme' : 'Preview';
 
   let previewColors;
   if (isAndroid) {
@@ -3898,31 +2343,6 @@ function renderPreview(theme) {
       'Unread Badge':     colors['chatList.unreadBadgeActiveBg'] || colors['chatList.unreadBadgeActiveBackgroundColor'],
     };
   }
-
-  let swatchesHTML = `
-    <div class="color-palette-header">
-      <span class="palette-title">🎨 Extracted Colors</span>
-      <span class="palette-hint">💡 Click any circle or swatch to customize</span>
-    </div>
-    <div class="color-grid">`;
-
-  for (const [label, hex] of Object.entries(previewColors)) {
-    if (!hex) continue;
-    const cssColor = hexToCSS(hex);
-    const displayHex = '#' + argbToRgbHex(hex);
-    swatchesHTML += `
-      <div class="color-swatch" data-label="${escapeHtml(label)}" title="Click to customize ${escapeHtml(label)} color">
-        <div class="swatch-circle" style="background:${cssColor}">
-          <input type="color" class="swatch-picker-input" value="${displayHex}" data-label="${escapeHtml(label)}" aria-label="Color picker for ${escapeHtml(label)}">
-        </div>
-        <div class="swatch-info">
-          <span class="swatch-label">${label}</span>
-          <span class="swatch-hex">${displayHex}</span>
-        </div>
-        <span class="swatch-edit-icon" title="Customize color">✎</span>
-      </div>`;
-  }
-  swatchesHTML += '</div>';
 
   const actionBar   = previewColors['Action Bar'] || previewColors['Nav Bar'] || 'ff2ca5e0';
   const actionTitle = previewColors['Action Bar Title'] || previewColors['Nav Title'] || 'ffffffff';
@@ -3974,282 +2394,200 @@ function renderPreview(theme) {
   const listDividerCSS = isDark(chatListBg) ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
   const activePillBgCSS = isDark(chatListBg) ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.09)';
 
-  // Determine wallpaper style
+  // Wallpaper: embedded or generated image, then gradient colors, then a flat color
+  const wpValue = previewColors['Wallpaper'] || 'ffd3e8f0';
   let wallpaperCSS;
   if (theme.wallpaperBlob) {
-    const wpUrl = URL.createObjectURL(theme.wallpaperBlob);
-    wallpaperCSS = `url('${wpUrl}') center/cover no-repeat`;
+    if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
+    previewImageUrl = URL.createObjectURL(theme.wallpaperBlob);
+    wallpaperCSS = `url('${previewImageUrl}') center/cover no-repeat`;
   } else if (theme.wallpaperColors && theme.wallpaperColors.length > 1) {
-    const stops = theme.wallpaperColors.map(c => '#' + c).join(', ');
-    wallpaperCSS = `linear-gradient(135deg, ${stops})`;
+    wallpaperCSS = meshCSS(theme.wallpaperColors);
+  } else if (wpValue.includes(' ')) {
+    wallpaperCSS = meshCSS(wpValue.split(' ').filter(c => /^[0-9a-f]{6}$/i.test(c)));
   } else {
-    const wpVal = previewColors['Wallpaper'] || previewColors['Chat Wallpaper'] || 'ffd3e8f0';
-    wallpaperCSS = hexToCSS(wpVal.split(' ')[0]);
+    wallpaperCSS = hexToCSS(wpValue);
   }
 
   const inputFieldBg = isDark(inputPanel) ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)';
   const inputTextCSS = isDark(inputPanel) ? '#ffffff' : '#000000';
+  const onAccent = '#' + getContrastColor(accent.slice(-6));
 
-  const isOriginal = (currentOpacity === detectedOpacity);
-  const badgeLabel = `${currentOpacity}%` + (isOriginal ? ' (Original)' : '');
-
-  const opacitySliderHTML = `
-    <div class="opacity-control-card">
-      <div class="opacity-control-header">
-        <span class="opacity-control-title">
-          <span>✨</span> Chat Bubble Translucency / Opacity
-        </span>
-        <span class="opacity-val-badge" id="bubbleOpacityBadge">${badgeLabel}</span>
-      </div>
-      <div class="opacity-slider-row">
-        <input type="range" class="opacity-slider" id="bubbleOpacitySlider" min="10" max="100" value="${currentOpacity}" step="1">
-      </div>
-      <div class="opacity-hint">Slide to adjust transparency of sender and receiver chat bubbles in real-time.</div>
-    </div>`;
-
-  const mockupHTML = `
-    <div class="mockups-dual-container">
-      <!-- Left Mockup: Chat List UI -->
-      <div class="mockup-column">
-        <div class="mockup-column-header">
-          <span>📋</span> Chat List UI
+  const chatRow = (initials, color, name, time, msg, unread, read) => `
+    <div class="mock-chat-row" style="border-bottom:1px solid ${listDividerCSS}">
+      <div class="mock-chat-avatar" style="background:${color}">${initials}</div>
+      <div class="mock-chat-body">
+        <div class="mock-chat-line1">
+          <span class="mock-chat-name" style="color:${chatListNameCSS}">${name}</span>
+          <span class="mock-chat-time" style="color:${chatListMsgCSS}">${read ? `<span class="mock-read-check" style="color:${accentCSS}">${icon(read)}</span>` : ''}${time}</span>
         </div>
-        <div class="chat-list-mockup" id="mockChatList" style="background:${chatListBgCSS}">
-          <!-- Header -->
-          <div class="mock-list-header" style="background:${actionBarCSS}; color:${actionTitleCSS}">
-            <div class="mock-list-avatar" style="background:${accentCSS}; color:#fff">
-              <span style="font-size:0.75rem">☰</span>
-            </div>
-            <div class="mock-list-title">Telegram</div>
-            <div class="mock-list-actions" style="color:${actionTitleCSS}">
-              <span class="mock-list-icon">🔍</span>
-              <span class="mock-list-icon">⋮</span>
-            </div>
-          </div>
-
-          <!-- Folder Tabs -->
-          <div class="mock-folder-tabs" style="border-bottom: 1px solid ${listDividerCSS}; background:${chatListBgCSS}">
-            <div class="mock-folder-pill active" id="mockPillActive" style="background:${activePillBgCSS}; color:${chatListNameCSS}">
-              Personal <span class="mock-pill-badge" id="mockPillBadge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">12</span>
-            </div>
-            <div class="mock-folder-pill" style="color:${chatListMsgCSS}">All</div>
-            <div class="mock-folder-pill" style="color:${chatListMsgCSS}">
-              Work <span class="mock-pill-badge-subtle">3</span>
-            </div>
-            <div class="mock-folder-pill" style="color:${chatListMsgCSS}">Bots</div>
-          </div>
-
-          <!-- Chat Rows -->
-          <div class="mock-chat-items" id="mockChatItems" style="background:${chatListBgCSS}">
-            <!-- Row 1: Alex River -->
-            <div class="mock-chat-row" style="border-bottom: 1px solid ${listDividerCSS}">
-              <div class="mock-chat-avatar" style="background: linear-gradient(135deg, #38bdf8, #6366f1); color:#fff">AR</div>
-              <div class="mock-chat-body">
-                <div class="mock-chat-line1">
-                  <span class="mock-chat-name" style="color:${chatListNameCSS}">Alex River</span>
-                  <span class="mock-chat-time" style="color:${chatListMsgCSS}">
-                    <span class="mock-read-check" style="color:${accentCSS}">✓✓</span> 12:45 AM
-                  </span>
-                </div>
-                <div class="mock-chat-line2">
-                  <span class="mock-chat-msg" style="color:${chatListMsgCSS}">📷 Photo</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Row 2: Elena Rostova -->
-            <div class="mock-chat-row" style="border-bottom: 1px solid ${listDividerCSS}">
-              <div class="mock-chat-avatar" style="background: linear-gradient(135deg, #ec4899, #f43f5e); color:#fff">ER</div>
-              <div class="mock-chat-body">
-                <div class="mock-chat-line1">
-                  <span class="mock-chat-name" style="color:${chatListNameCSS}">Elena Rostova</span>
-                  <span class="mock-chat-time" style="color:${accentCSS}">12:36 AM</span>
-                </div>
-                <div class="mock-chat-line2">
-                  <span class="mock-chat-msg" style="color:${chatListMsgCSS}">Elena joined Telegram!</span>
-                  <span class="mock-unread-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">1</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Row 3: Design & Tech -->
-            <div class="mock-chat-row" style="border-bottom: 1px solid ${listDividerCSS}">
-              <div class="mock-chat-avatar" style="background: linear-gradient(135deg, #10b981, #059669); color:#fff">DT</div>
-              <div class="mock-chat-body">
-                <div class="mock-chat-line1">
-                  <span class="mock-chat-name" style="color:${chatListNameCSS}">Design &amp; Tech</span>
-                  <span class="mock-chat-time" style="color:${chatListMsgCSS}">
-                    <span class="mock-read-check" style="color:${accentCSS}">✓</span> 12:24 AM
-                  </span>
-                </div>
-                <div class="mock-chat-line2">
-                  <span class="mock-chat-msg" style="color:${chatListMsgCSS}">Telemorph color converter updated</span>
-                  <span class="mock-unread-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">3</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Row 4: Telegram Notifications -->
-            <div class="mock-chat-row" style="border-bottom: 1px solid ${listDividerCSS}">
-              <div class="mock-chat-avatar" style="background: linear-gradient(135deg, #2ca5e0, #0284c7); color:#fff">TN</div>
-              <div class="mock-chat-body">
-                <div class="mock-chat-line1">
-                  <span class="mock-chat-name" style="color:${chatListNameCSS}">Telegram Notifications <span style="color:${accentCSS}">✓</span></span>
-                  <span class="mock-chat-time" style="color:${chatListMsgCSS}">Wed</span>
-                </div>
-                <div class="mock-chat-line2">
-                  <span class="mock-chat-msg" style="color:${chatListMsgCSS}">Login code: 74921. Do not share...</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Row 5: David Kim -->
-            <div class="mock-chat-row">
-              <div class="mock-chat-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706); color:#fff">DK</div>
-              <div class="mock-chat-body">
-                <div class="mock-chat-line1">
-                  <span class="mock-chat-name" style="color:${chatListNameCSS}">David Kim</span>
-                  <span class="mock-chat-time" style="color:${chatListMsgCSS}">Sep 08</span>
-                </div>
-                <div class="mock-chat-line2">
-                  <span class="mock-chat-msg" style="color:${chatListMsgCSS}">Shared 3 mockup files</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Compose FAB -->
-          <div class="mock-list-fab" id="mockListFab" style="background:${accentCSS}; color:#fff">
-            ✏️
-          </div>
-
-          <!-- Bottom Navigation Bar -->
-          <div class="mock-list-bottom-bar" id="mockListBottomBar" style="background:${chatListBgCSS}; border-top: 1px solid ${listDividerCSS}">
-            <div class="mock-bottom-tab active" style="color:${accentCSS}">
-              <span class="mock-bottom-icon">💬<span class="mock-bottom-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">17</span></span>
-              <span class="mock-bottom-label">Chats</span>
-            </div>
-            <div class="mock-bottom-tab" style="color:${chatListMsgCSS}">
-              <span class="mock-bottom-icon">👥</span>
-              <span class="mock-bottom-label">Contacts</span>
-            </div>
-            <div class="mock-bottom-tab" style="color:${chatListMsgCSS}">
-              <span class="mock-bottom-icon">⚙️</span>
-              <span class="mock-bottom-label">Settings</span>
-            </div>
-            <div class="mock-bottom-tab" style="color:${chatListMsgCSS}">
-              <span class="mock-bottom-icon">👤</span>
-              <span class="mock-bottom-label">Profile</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Mockup: Chat Conversation UI -->
-      <div class="mockup-column">
-        <div class="mockup-column-header">
-          <span>💬</span> Chat Conversation UI
-        </div>
-        <div class="chat-mockup" id="mockChatConversation">
-          <div class="mock-header" style="background:${actionBarCSS}; color:${actionTitleCSS}">
-            <div class="mock-avatar" style="background:${accentCSS}; color:#fff;">A</div>
-            <div>
-              <div class="mock-title">${theme.meta && theme.meta.title ? escapeHtml(theme.meta.title) : 'Telegram'}</div>
-              <div class="mock-subtitle">last seen recently</div>
-            </div>
-          </div>
-          <div class="mock-messages" style="background:${wallpaperCSS}">
-            <div class="mock-pattern-layer" style="filter:${isDark(chatListBg) ? 'invert(1)' : 'none'}; opacity:${isDark(chatListBg) ? '0.22' : '0.14'};"></div>
-            <div style="text-align:center; margin-bottom:4px; position:relative; z-index:2;">
-              <span style="background:${serviceBgCSS}; color:${serviceTextCSS}; padding:3px 10px; border-radius:10px; font-size:0.72rem;">Today</span>
-            </div>
-            <div class="mock-bubble incoming" id="mockBubbleIn1" style="background:${inBubbleCSS}; color:${inTextCSS}">
-              Hey! How's it going? 😊
-              <div class="bubble-time" style="color:${inTextCSS}">10:30</div>
-            </div>
-            <div class="mock-bubble outgoing" id="mockBubbleOut" style="background:${outBubbleCSS}; color:${outTextCSS}">
-              Pretty good! Check out this new theme 🎨
-              <div class="bubble-time" style="color:${outTextCSS}">10:31 <span class="bubble-check" style="color:${accentCSS}">✓✓</span></div>
-            </div>
-            <div class="mock-bubble incoming" id="mockBubbleIn2" style="background:${inBubbleCSS}; color:${inTextCSS}">
-              Looks great! Love the colors 💜
-              <div class="bubble-time" style="color:${inTextCSS}">10:32</div>
-            </div>
-          </div>
-          <div class="mock-input-bar" style="background:${inputPanelCSS}">
-            <span style="font-size:1.2rem; opacity:0.5">😀</span>
-            <div class="mock-input-field" style="background:${inputFieldBg}; color:${inputTextCSS}">Message</div>
-            <div class="mock-send-btn" style="background:${accentCSS}; color:#fff">↑</div>
-          </div>
+        <div class="mock-chat-line2">
+          <span class="mock-chat-msg" style="color:${chatListMsgCSS}">${msg}</span>
+          ${unread ? `<span class="mock-unread-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">${unread}</span>` : ''}
         </div>
       </div>
     </div>`;
 
-  previewContent.innerHTML = swatchesHTML + opacitySliderHTML + mockupHTML;
+  const bottomTab = (name, label, active) => `
+    <div class="mock-bottom-tab${active ? ' active' : ''}" style="color:${active ? accentCSS : chatListMsgCSS}">${icon(name)}${label}</div>`;
 
-  // Bind slider event listener
-  const sliderEl = document.getElementById('bubbleOpacitySlider');
-  const badgeEl = document.getElementById('bubbleOpacityBadge');
-  if (sliderEl) {
-    sliderEl.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      customBubbleOpacity = val;
-      const isOrig = (val === extractedBubbleOpacity);
-      if (badgeEl) badgeEl.textContent = `${val}%` + (isOrig ? ' (Original)' : '');
+  // Generated wallpapers already include the doodle pattern
+  const patternDark = isDark(chatListBg);
+  const patternHTML = theme.wallpaperBlob ? '' :
+    `<div class="mock-pattern-layer" style="filter:${patternDark ? 'invert(1)' : 'none'}; opacity:${patternDark ? 0.22 : 0.14}"></div>`;
 
-      // Real-time update of mock bubble elements using current active bubble RGBs
-      const newInCSS = `rgba(${activeInRGB.r}, ${activeInRGB.g}, ${activeInRGB.b}, ${(val / 100).toFixed(2)})`;
-      const newOutCSS = `rgba(${activeOutRGB.r}, ${activeOutRGB.g}, ${activeOutRGB.b}, ${(val / 100).toFixed(2)})`;
-      const bIn1 = document.getElementById('mockBubbleIn1');
-      const bIn2 = document.getElementById('mockBubbleIn2');
-      const bOut = document.getElementById('mockBubbleOut');
-      if (bIn1) bIn1.style.background = newInCSS;
-      if (bIn2) bIn2.style.background = newInCSS;
-      if (bOut) bOut.style.background = newOutCSS;
-    });
-  }
+  stage.style.background = wallpaperCSS;
+  loadedThumb.style.background = wallpaperCSS;
+  stage.innerHTML = `
+    <div class="chat-list-mockup" id="mockChatList" style="background:${chatListBgCSS}">
+      <div class="mock-list-header" style="background:${actionBarCSS}; color:${actionTitleCSS}">
+        <div class="mock-list-avatar" style="background:${accentCSS}; color:${onAccent}">${icon('menu')}</div>
+        <div class="mock-list-title">Telegram</div>
+        <div class="mock-list-actions" style="color:${actionTitleCSS}">${icon('search')}</div>
+      </div>
+      <div class="mock-folder-tabs" style="border-bottom:1px solid ${listDividerCSS}; background:${chatListBgCSS}">
+        <div class="mock-folder-pill active" id="mockPillActive" style="background:${activePillBgCSS}; color:${chatListNameCSS}">All <span class="mock-pill-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">4</span></div>
+        <div class="mock-folder-pill" style="color:${chatListMsgCSS}">Personal</div>
+        <div class="mock-folder-pill" style="color:${chatListMsgCSS}">Work</div>
+      </div>
+      <div class="mock-chat-items" id="mockChatItems" style="background:${chatListBgCSS}">
+        ${chatRow('AR', '#5b7fd6', 'Alex River', '12:45', 'Photo', '', 'checks')}
+        ${chatRow('ER', '#c9558a', 'Elena Rostova', '12:36', 'See you at the station', 1)}
+        ${chatRow('DT', '#2f8f6b', 'Design &amp; Tech', '12:24', 'New icons are in the folder', 3)}
+        ${chatRow('TO', '#a8622a', 'Tolu Okafor', 'Wed', 'Thanks, got it', '', 'check')}
+        ${chatRow('DK', '#6d5bb8', 'David Kim', 'Tue', 'Shared 3 files')}
+      </div>
+      <div class="mock-list-fab" id="mockListFab" style="background:${accentCSS}; color:${onAccent}">${icon('pen')}</div>
+      <div class="mock-list-bottom-bar" id="mockListBottomBar" style="background:${chatListBgCSS}; border-top:1px solid ${listDividerCSS}">
+        ${bottomTab('chats', 'Chats', true)}${bottomTab('person', 'Contacts')}${bottomTab('sliders', 'Settings')}
+      </div>
+    </div>
 
-  // Bind color picker listeners for all extracted color swatches
-  document.querySelectorAll('.color-swatch').forEach(swatch => {
-    const pickerInput = swatch.querySelector('.swatch-picker-input');
-    if (!pickerInput) return;
+    <div class="chat-mockup">
+      <div class="mock-header" style="background:${actionBarCSS}; color:${actionTitleCSS}">
+        <div class="mock-avatar" style="background:${accentCSS}; color:${onAccent}">AR</div>
+        <div>
+          <div class="mock-title">Alex River</div>
+          <div class="mock-subtitle">last seen recently</div>
+        </div>
+      </div>
+      <div class="mock-messages" style="background:${wallpaperCSS}">
+        ${patternHTML}
+        <div class="mock-date"><span style="background:${serviceBgCSS}; color:${serviceTextCSS}">Today</span></div>
+        <div class="mock-bubble incoming" id="mockBubbleIn1" style="background:${inBubbleCSS}; color:${inTextCSS}">
+          Did you change your theme?
+          <div class="bubble-time" style="color:${inTextCSS}">10:30</div>
+        </div>
+        <div class="mock-bubble outgoing" id="mockBubbleOut" style="background:${outBubbleCSS}; color:${outTextCSS}">
+          Same one I had on my old phone. I brought it with me.
+          <div class="bubble-time" style="color:${outTextCSS}">10:31 <span class="bubble-check" style="color:${accentCSS}">${icon('checks')}</span></div>
+        </div>
+        <div class="mock-bubble incoming" id="mockBubbleIn2" style="background:${inBubbleCSS}; color:${inTextCSS}">
+          Looks great. Send it to me?
+          <div class="bubble-time" style="color:${inTextCSS}">10:32</div>
+        </div>
+      </div>
+      <div class="mock-input-bar" style="background:${inputPanelCSS}">
+        <span style="color:${inputTextCSS}; opacity:0.6; display:flex; font-size:17px">${icon('smile')}</span>
+        <div class="mock-input-field" style="background:${inputFieldBg}; color:${inputTextCSS}">Message</div>
+        <div class="mock-send-btn" style="background:${accentCSS}; color:${onAccent}">${icon('send')}</div>
+      </div>
+    </div>`;
 
-    // Clicking anywhere on swatch triggers the native color picker
-    swatch.addEventListener('click', (e) => {
-      if (e.target !== pickerInput) {
-        if (typeof pickerInput.showPicker === 'function') {
-          try { pickerInput.showPicker(); } catch (err) { pickerInput.click(); }
-        } else {
-          pickerInput.click();
-        }
-      }
-    });
-
-    const onColorChange = (e) => {
-      const label = e.target.getAttribute('data-label');
-      const newHex = e.target.value; // e.g. '#2ca5e0'
-      const cleanHex = newHex.replace('#', '').toLowerCase();
-
-      // 1. Update swatch circle background and hex text label
-      const circle = swatch.querySelector('.swatch-circle');
-      if (circle) circle.style.background = newHex;
-      const hexText = swatch.querySelector('.swatch-hex');
-      if (hexText) hexText.textContent = newHex.toLowerCase();
-
-      // 2. Apply picked color to theme.colors
-      applyPickedColorToTheme(theme, label, cleanHex);
-
-      // 3. Update preview mockup elements in real time
-      updatePreviewMockupElement(theme, label, newHex, cleanHex);
-    };
-
-    pickerInput.addEventListener('input', onColorChange);
-    pickerInput.addEventListener('change', onColorChange);
-  });
+  if (isSample) return;
+  renderEditor(theme, previewColors, currentOpacity);
 }
 
-function escapeHtml(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+// Four-corner gradient, the way Telegram blends its wallpaper colors
+function meshCSS(colors) {
+  const c = colors.map(v => '#' + v.replace(/^#/, ''));
+  if (c.length < 2) return c[0] || '#d3e8f0';
+  if (c.length === 2) return `linear-gradient(${c[0]}, ${c[1]})`;
+  return `radial-gradient(at 0% 0%, ${c[0]}, transparent 65%), radial-gradient(at 100% 0%, ${c[1]}, transparent 65%), radial-gradient(at 0% 100%, ${c[2]}, transparent 65%), ${c[3] || c[2]}`;
+}
+
+const COLOR_GROUPS = {
+  'Conversation': {
+    'In Bubble': 'Received bubble', 'In Text': 'Received text',
+    'Out Bubble': 'Sent bubble', 'Out Text': 'Sent text',
+    'Wallpaper': 'Wallpaper', 'Service BG': 'Date label',
+    'Input Panel': 'Message bar', 'Input Accent': 'Send button',
+  },
+  'Chat list and menus': {
+    'Action Bar': 'Header', 'Action Bar Title': 'Header text',
+    'Nav Bar': 'Header', 'Nav Title': 'Header text',
+    'Chat List BG': 'Background', 'List BG': 'Background',
+    'Text': 'Main text', 'Primary Text': 'Main text',
+    'Chat List Name': 'Chat names', 'Chat List Msg': 'Message previews',
+    'Accent': 'Accent', 'Unread Badge': 'Unread badge',
+  },
+};
+
+function renderEditor(theme, previewColors, opacity) {
+  // A photo wallpaper covers the wallpaper color, so there is nothing to edit
+  const photoWallpaper = theme.wallpaperBlob && !theme.wallpaperGenerated;
+
+  const groupsHTML = Object.entries(COLOR_GROUPS).map(([group, names]) => {
+    const swatches = Object.entries(names).map(([key, name]) => {
+      const raw = previewColors[key];
+      if (!raw || (key === 'Wallpaper' && photoWallpaper)) return '';
+      const hex = raw.split(' ')[0];
+      const displayHex = '#' + hex.slice(-6); // the picker has no alpha channel
+      if (!/^#[0-9a-f]{6}$/i.test(displayHex)) return '';
+      return `
+        <label class="color-swatch">
+          <span class="swatch-circle" style="background:${hexToCSS(hex)}"></span>
+          <input type="color" class="swatch-picker-input" value="${displayHex}" data-label="${key}">
+          <span><span class="swatch-label">${name}</span><span class="swatch-hex">${displayHex}</span></span>
+        </label>`;
+    }).join('');
+    return swatches.trim() ? `<div class="editor-group"><h3>${group}</h3><div class="color-grid">${swatches}</div></div>` : '';
+  }).join('');
+
+  const opacityLabel = (v) => `${v}%` + (v === extractedBubbleOpacity ? ' (original)' : '');
+
+  editor.innerHTML = `
+    <h2>Colors</h2>
+    <p class="editor-intro">Select a color to change it. The preview updates as you go.</p>
+    ${groupsHTML}
+    <div class="opacity-row">
+      <div><label for="bubbleOpacitySlider">Bubble opacity</label><output id="bubbleOpacityBadge" for="bubbleOpacitySlider">${opacityLabel(opacity)}</output></div>
+      <input type="range" class="opacity-slider" id="bubbleOpacitySlider" min="10" max="100" value="${opacity}">
+    </div>`;
+
+  document.getElementById('bubbleOpacitySlider').addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    customBubbleOpacity = val;
+    document.getElementById('bubbleOpacityBadge').textContent = opacityLabel(val);
+    const css = (c) => `rgba(${c.r}, ${c.g}, ${c.b}, ${(val / 100).toFixed(2)})`;
+    document.getElementById('mockBubbleIn1').style.background = css(activeInRGB);
+    document.getElementById('mockBubbleIn2').style.background = css(activeInRGB);
+    document.getElementById('mockBubbleOut').style.background = css(activeOutRGB);
+    clearResult();
+  });
+
+  editor.querySelectorAll('.swatch-picker-input').forEach(input => {
+    input.addEventListener('input', () => {
+      const label = input.dataset.label;
+      const newHex = input.value.toLowerCase();
+      const cleanHex = newHex.slice(1);
+      const swatch = input.closest('.color-swatch');
+      swatch.querySelector('.swatch-circle').style.background = newHex;
+      swatch.querySelector('.swatch-hex').textContent = newHex;
+
+      // A generated wallpaper is redrawn from its colors at conversion time
+      if (label === 'Wallpaper' && theme.wallpaperGenerated) {
+        theme.wallpaperBlob = null;
+      }
+      applyPickedColorToTheme(theme, label, cleanHex);
+      updatePreviewMockupElement(theme, label, newHex, cleanHex);
+      clearResult();
+    });
+  });
 }
 
 // ============================================================
@@ -4259,11 +2597,11 @@ function escapeHtml(str) {
 async function fetchThemeFromUrl(inputUrl) {
   inputUrl = inputUrl.trim();
   if (!inputUrl) {
-    showStatus('Please enter a valid URL or theme slug', 'error');
+    showStatus('Paste a t.me/addtheme link, or a direct link to a theme file.', 'error');
     return;
   }
 
-  showStatus('Fetching theme details...', 'info');
+  showStatus('Getting the theme…', 'info');
   setFetching(true);
 
   // 1. Check if it's a Telegram theme slug or wallpaper link (t.me/addtheme/..., t.me/bg/..., etc.)
@@ -4291,8 +2629,6 @@ async function fetchThemeFromUrl(inputUrl) {
 
 // Resolve Telegram slug via local server or CORS proxies
 async function resolveTelegramSlug(slug, originalUrl, isBg = false) {
-  showStatus(`Resolving Telegram ${isBg ? 'wallpaper' : 'theme'}: ${slug}...`, 'info');
-
   const typeParam = isBg ? '&type=bg' : '';
   const urlParam = originalUrl ? `&url=${encodeURIComponent(originalUrl)}` : '';
 
@@ -4323,7 +2659,6 @@ async function resolveTelegramSlug(slug, originalUrl, isBg = false) {
   let html = null;
   for (const proxy of proxies) {
     try {
-      showStatus(`Connecting via gateway...`, 'info');
       const res = await fetch(proxy);
       if (res.ok) {
         html = await res.text();
@@ -4337,7 +2672,7 @@ async function resolveTelegramSlug(slug, originalUrl, isBg = false) {
   }
 
   if (!html) {
-    showStatus(`Could not reach Telegram servers directly due to CORS restrictions. Tip: Run 'python server.py' or 'start_server.bat' for direct local access.`, 'error');
+    showStatus("Telegram couldn't be reached. Check the link and your connection, or open the theme file instead.", 'error');
     return;
   }
 
@@ -4375,12 +2710,13 @@ async function resolveTelegramSlug(slug, originalUrl, isBg = false) {
 
 async function applySlugTheme(data) {
   resetState();
+  setDirection('android-to-ios');
 
   parsedTheme = createThemeFromSlugData(data);
 
   // If theme has a direct wallpaper URL, fetch authentic image blob
   if (data.wallpaperUrl) {
-    showStatus(`Downloading authentic wallpaper image...`, 'info');
+    showStatus('Getting the wallpaper…', 'info');
     const blob = await fetchImageAsBlob(data.wallpaperUrl);
     if (blob) {
       parsedTheme.wallpaperBlob = blob;
@@ -4390,38 +2726,22 @@ async function applySlugTheme(data) {
   // If no static wallpaper blob but colors exist, generate authentic 4-corner mesh wallpaper
   if (!parsedTheme.wallpaperBlob && data.colors && data.colors.length > 0) {
     try {
-      showStatus('Rendering authentic Telegram mesh wallpaper...', 'info');
+      showStatus('Drawing the wallpaper…', 'info');
       const meshBlob = await renderTelegramMeshWallpaper(data.colors, true);
       if (meshBlob) {
         parsedTheme.wallpaperBlob = meshBlob;
+        parsedTheme.wallpaperGenerated = true;
       }
     } catch (e) {
       console.warn('Mesh wallpaper generation skipped:', e);
     }
   }
 
-  // Show active theme badge and info
-  uploadPlaceholder.classList.add('hidden');
-  fileInfoEl.classList.remove('hidden');
-  uploadArea.classList.add('has-file');
-
-  themeBadge.classList.remove('hidden');
-  themeBadge.textContent = data.wallpaperUrl ? '🖼️ Wallpaper Theme' : '🌐 Telegram Link';
-
-  fileNameEl.textContent = data.title;
-  const colCount = parsedTheme.wallpaperBlob ? 'Wallpaper Extracted' : (data.colors && data.colors.length ? `${data.colors.length}-color gradient` : 'solid');
-  fileSizeEl.textContent = `Slug: ${data.slug} • ${colCount}`;
-
-  renderPreview(parsedTheme);
-  convertBtn.classList.add('ready');
-
-  showStatus(`Theme '${data.title}' loaded with authentic background! Click 'Convert Theme' to generate your iOS file.`, 'info');
+  showLoaded(data.title, 'From a Telegram link, for Android', true);
 }
 
 // Fetch direct file (.attheme or .tgios-theme)
 async function fetchDirectThemeFile(fileUrl) {
-  showStatus(`Downloading theme file from URL...`, 'info');
-
   let arrayBuffer = null;
   let filename = fileUrl.split('/').pop().split('?')[0] || 'theme';
 
@@ -4443,56 +2763,32 @@ async function fetchDirectThemeFile(fileUrl) {
         const proxyRes = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(fileUrl)}`);
         if (proxyRes.ok) arrayBuffer = await proxyRes.arrayBuffer();
       } catch (err) {
-        showStatus('Failed to download file from URL. Please check the link or upload the file directly.', 'error');
+        showStatus("That link couldn't be opened. Check it, or download the theme file and open it here.", 'error');
         return;
       }
     }
   }
 
   if (!arrayBuffer) {
-    showStatus('Failed to fetch the file from the provided URL.', 'error');
+    showStatus("That link couldn't be opened. Check it, or download the theme file and open it here.", 'error');
     return;
   }
 
-  // Parse based on extension or detected format
-  if (filename.endsWith('.tgios-theme') || conversionDirection === 'ios-to-android') {
-    const text = new TextDecoder('utf-8').decode(arrayBuffer);
-    parsedTheme = parseTgiosTheme(text);
-  } else {
-    parsedTheme = parseAttheme(arrayBuffer);
-  }
-
-  uploadPlaceholder.classList.add('hidden');
-  fileInfoEl.classList.remove('hidden');
-  uploadArea.classList.add('has-file');
-  themeBadge.classList.remove('hidden');
-  themeBadge.textContent = '🌐 URL Import';
-  fileNameEl.textContent = filename;
-  fileSizeEl.textContent = `${formatBytes(arrayBuffer.byteLength)} • ${Object.keys(parsedTheme.colors).length} colors found`;
-
-  if (parsedTheme.wallpaperBlob) {
-    const url = URL.createObjectURL(parsedTheme.wallpaperBlob);
-    wallpaperImg.src = url;
-    wallpaperPreview.classList.remove('hidden');
-  }
-
-  renderPreview(parsedTheme);
-  convertBtn.classList.add('ready');
-  showStatus('Theme file loaded! Click "Convert Theme" below.', 'info');
+  // Android files are key=value lines, iOS files are indented "key: value" lines
+  const opening = new TextDecoder('utf-8').decode(arrayBuffer.slice(0, 2048));
+  const isIOS = filename.toLowerCase().endsWith('.tgios-theme') ||
+    (!filename.toLowerCase().endsWith('.attheme') && /^\s*(name|basedOn|dark|intro)\s*:/m.test(opening));
+  openThemeData(arrayBuffer, isIOS, filename);
 }
 
 function setFetching(loading) {
   urlFetchBtn.disabled = loading;
+  exampleBtns.forEach(btn => { btn.disabled = loading; });
   if (loading) {
-    fetchBtnText.innerHTML = '<span class="loading-spinner"></span> Loading...';
+    fetchBtnText.innerHTML = '<span class="loading-spinner" style="display:block"></span><span class="visually-hidden">Opening</span>';
   } else {
-    fetchBtnText.textContent = 'Load Theme';
+    fetchBtnText.textContent = 'Open';
   }
-}
-
-function setExampleUrl(url) {
-  urlInput.value = url;
-  fetchThemeFromUrl(url);
 }
 
 // ============================================================
@@ -4501,25 +2797,38 @@ function setExampleUrl(url) {
 
 function resetState() {
   parsedTheme = null;
-  convertedData = null;
-  convertedWallpaperData = null;
-  if (resultWpCard) resultWpCard.classList.add('hidden');
-  if (downloadWpBtn) downloadWpBtn.classList.add('hidden');
-  if (iosGuideCard) iosGuideCard.classList.add('hidden');
-  uploadPlaceholder.classList.remove('hidden');
-  fileInfoEl.classList.add('hidden');
-  themeBadge.classList.add('hidden');
-  uploadArea.classList.remove('has-file');
-  convertBtn.classList.remove('ready');
-  resultArea.classList.remove('visible');
-  statusMsg.className = 'status-msg';
-  statusMsg.style.display = 'none';
-  wallpaperPreview.classList.add('hidden');
-  previewThemeTitle.textContent = '';
-  previewContent.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Upload a theme file or enter a theme URL to see a preview of its colors and chat appearance.</p>';
   customBubbleOpacity = null;
   extractedBubbleOpacity = 100;
   fileInput.value = '';
+  clearResult();
+  showStatus('', '');
+  document.body.classList.remove('is-loaded');
+  sourceEl.classList.remove('hidden');
+  loadedEl.classList.add('hidden');
+  editor.classList.add('hidden');
+  editor.innerHTML = '';
+  renderPreview(SAMPLE_THEME, true);
+}
+
+// A result is out of date as soon as the theme changes
+function clearResult() {
+  convertedData = null;
+  convertedWallpaperData = null;
+  resultArea.classList.remove('visible');
+  document.body.classList.remove('is-converted');
+}
+
+function showLoaded(name, detail, fromLink) {
+  showStatus('', '');
+  fileNameEl.textContent = name;
+  fileSizeEl.textContent = detail;
+  loadedNote.classList.toggle('hidden', !fromLink);
+  sourceEl.classList.add('hidden');
+  loadedEl.classList.remove('hidden');
+  editor.classList.remove('hidden');
+  document.body.classList.add('is-loaded');
+  renderPreview(parsedTheme);
+  loadedEl.focus({ preventScroll: true });
 }
 
 function showStatus(msg, type) {
@@ -4534,57 +2843,32 @@ function formatBytes(bytes) {
 }
 
 async function handleFile(file) {
-  resetState();
-
-  const fileName = file.name.toLowerCase();
-  const isAtthemeFile = fileName.endsWith('.attheme');
-  const isTgiosFile = fileName.endsWith('.tgios-theme');
-
-  if (!isAtthemeFile && !isTgiosFile) {
-    showStatus('Please upload a valid .attheme (Android) or .tgios-theme (iOS) file.', 'error');
+  const name = file.name.toLowerCase();
+  if (!name.endsWith('.attheme') && !name.endsWith('.tgios-theme')) {
+    fileInput.value = '';
+    showStatus("That isn't a Telegram theme. Choose a file ending in .attheme or .tgios-theme.", 'error');
     return;
   }
+  openThemeData(await file.arrayBuffer(), name.endsWith('.tgios-theme'), file.name);
+}
 
-  // Auto-detect and sync conversion direction if file doesn't match current direction
-  if (isTgiosFile && conversionDirection !== 'ios-to-android') {
-    setDirection('ios-to-android', true);
-  } else if (isAtthemeFile && conversionDirection !== 'android-to-ios') {
-    setDirection('android-to-ios', true);
-  }
-
+function openThemeData(arrayBuffer, isIOS, name) {
+  resetState();
   try {
-    if (conversionDirection === 'android-to-ios') {
-      const arrayBuffer = await file.arrayBuffer();
-      parsedTheme = parseAttheme(arrayBuffer);
-    } else {
-      const text = await file.text();
-      parsedTheme = parseTgiosTheme(text);
-    }
-
-    const colorCount = Object.keys(parsedTheme.colors).length;
+    const theme = isIOS
+      ? parseTgiosTheme(new TextDecoder('utf-8').decode(arrayBuffer))
+      : parseAttheme(arrayBuffer);
+    const colorCount = Object.keys(theme.colors).length;
     if (colorCount === 0) {
-      showStatus('No colors found in the theme file. The file might be corrupted or in an unexpected format.', 'error');
+      showStatus('No colors were found in that file. It may be damaged, or not a theme file.', 'error');
       return;
     }
-
-    uploadPlaceholder.classList.add('hidden');
-    fileInfoEl.classList.remove('hidden');
-    uploadArea.classList.add('has-file');
-    themeBadge.classList.add('hidden');
-    fileNameEl.textContent = file.name;
-    fileSizeEl.textContent = `${formatBytes(file.size)} • ${colorCount} colors found`;
-
-    if (parsedTheme.wallpaperBlob) {
-      const url = URL.createObjectURL(parsedTheme.wallpaperBlob);
-      wallpaperImg.src = url;
-      wallpaperPreview.classList.remove('hidden');
-    }
-
-    renderPreview(parsedTheme);
-    convertBtn.classList.add('ready');
-
+    parsedTheme = theme;
+    setDirection(isIOS ? 'ios-to-android' : 'android-to-ios');
+    showLoaded(name, `${isIOS ? 'iOS' : 'Android'} theme, ${colorCount} colors, ${formatBytes(arrayBuffer.byteLength)}`, false);
   } catch (err) {
-    showStatus('Failed to parse theme file: ' + err.message, 'error');
+    resetState();
+    showStatus("That theme file couldn't be read: " + err.message, 'error');
     console.error(err);
   }
 }
@@ -4609,7 +2893,6 @@ async function performConversion() {
       }
 
       resultFilename = `${baseName}.tgios-theme`;
-      downloadBtnText.textContent = `Download ${resultFilename}`;
 
       // Extract or generate wallpaper image for iOS
       let wpBlob = parsedTheme.wallpaperBlob;
@@ -4633,45 +2916,42 @@ async function performConversion() {
         };
         const wpUrl = URL.createObjectURL(wpBlob);
         resultWpThumb.src = wpUrl;
-        resultWpFilename.textContent = convertedWallpaperData.filename;
-        resultWpBadge.textContent = (parsedTheme.sourceFormat === 'telegram-slug' && parsedTheme.wallpaperBlob)
-          ? 'Authentic Wallpaper Extracted'
-          : (parsedTheme.sourceFormat === 'attheme' && parsedTheme.wallpaperBlob ? 'Extracted from .attheme' : 'Theme Wallpaper Ready');
-
         resultWpCard.classList.remove('hidden');
-        downloadWpBtn.classList.remove('hidden');
-        iosGuideCard.classList.remove('hidden');
       } else {
         convertedWallpaperData = null;
         resultWpCard.classList.add('hidden');
-        downloadWpBtn.classList.add('hidden');
-        iosGuideCard.classList.add('hidden');
       }
 
-      resultStats.textContent = `${keyCount} theme attributes converted into official Telegram iOS 385-line schema!`;
+
     } else {
       // iOS to Android
       resultBlob = convertIOSToAndroid(parsedTheme);
       const text = await resultBlob.text();
       keyCount = text.split('\n').filter(l => l.includes('=')).length;
       resultFilename = (fileNameEl.textContent || 'theme').replace(/\.tgios-theme$/i, '') + '.attheme';
-      downloadBtnText.textContent = `Download ${resultFilename}`;
 
       convertedWallpaperData = null;
       resultWpCard.classList.add('hidden');
-      downloadWpBtn.classList.add('hidden');
-      iosGuideCard.classList.add('hidden');
 
-      resultStats.textContent = `${keyCount} theme attributes converted into Android .attheme format!`;
+
     }
 
     convertedData = { blob: resultBlob, filename: resultFilename, keyCount };
 
+    const toIOS = conversionDirection === 'android-to-ios';
+    resultTitle.textContent = `Your ${toIOS ? 'iOS' : 'Android'} theme is ready`;
+    resultStats.textContent = resultFilename;
+    $('iosSteps').classList.toggle('hidden', !toIOS);
+    $('androidSteps').classList.toggle('hidden', toIOS);
+    showStatus('', '');
     resultArea.classList.add('visible');
-    resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.body.classList.add('is-converted');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    resultArea.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    resultTitle.focus({ preventScroll: true });
 
   } catch (err) {
-    showStatus('Conversion failed: ' + err.message, 'error');
+    showStatus("The theme couldn't be converted: " + err.message, 'error');
     console.error(err);
   }
 }
@@ -4700,121 +2980,66 @@ function downloadWallpaper() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-downloadWpBtn.addEventListener('click', downloadWallpaper);
-downloadWpBtnSecondary.addEventListener('click', downloadWallpaper);
-resultWpThumbBox.addEventListener('click', () => {
-  if (convertedWallpaperData) {
-    const url = URL.createObjectURL(convertedWallpaperData.blob);
-    window.open(url, '_blank');
-  }
-});
-
 // ============================================================
-//  EVENT LISTENERS & TAB SWITCHING
+//  EVENT LISTENERS
 // ============================================================
 
-// Tabs
-tabUpload.addEventListener('click', () => {
-  tabUpload.classList.add('active');
-  tabUrl.classList.remove('active');
-  uploadArea.classList.remove('hidden');
-  urlCard.classList.add('hidden');
-  currentInputTab = 'upload';
-});
-
-tabUrl.addEventListener('click', () => {
-  tabUrl.classList.add('active');
-  tabUpload.classList.remove('active');
-  urlCard.classList.remove('hidden');
-  uploadArea.classList.add('hidden');
-  currentInputTab = 'url';
-});
-
-// URL input submit on Enter
-urlInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    fetchThemeFromUrl(urlInput.value);
-  }
-});
-urlFetchBtn.addEventListener('click', () => {
-  fetchThemeFromUrl(urlInput.value);
-});
-
-function setDirection(dir, preserveTheme = false) {
-  if (dir === conversionDirection) return;
+// The direction follows from the theme that was opened
+function setDirection(dir) {
   conversionDirection = dir;
-
-  if (conversionDirection === 'ios-to-android') {
-    sourceLabel.innerHTML = '.tgios-theme<br><small style="color:var(--text-muted)">iOS</small>';
-    targetLabel.innerHTML = '.attheme<br><small style="color:var(--text-muted)">Android</small>';
-    acceptHint.textContent = 'Accepts .tgios-theme files';
-    fileInput.accept = '.tgios-theme';
-    urlInput.placeholder = 'Enter direct .tgios-theme URL';
-  } else {
-    conversionDirection = 'android-to-ios';
-    sourceLabel.innerHTML = '.attheme<br><small style="color:var(--text-muted)">Android</small>';
-    targetLabel.innerHTML = '.tgios-theme<br><small style="color:var(--text-muted)">iOS</small>';
-    acceptHint.textContent = 'Accepts .attheme files';
-    fileInput.accept = '.attheme';
-    urlInput.placeholder = 'https://t.me/addtheme/rAMg7bX2JlPQadda';
-  }
-
-  if (!preserveTheme) {
-    resetState();
-  }
+  convertBtn.textContent = dir === 'android-to-ios' ? 'Convert to iOS' : 'Convert to Android';
 }
 
-// Direction swap
-swapBtn.addEventListener('click', () => {
-  setDirection(conversionDirection === 'android-to-ios' ? 'ios-to-android' : 'android-to-ios');
+urlForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  fetchThemeFromUrl(urlInput.value);
 });
-sourceLabel.addEventListener('click', () => {
-  setDirection(conversionDirection === 'android-to-ios' ? 'ios-to-android' : 'android-to-ios');
-});
-targetLabel.addEventListener('click', () => {
-  setDirection(conversionDirection === 'android-to-ios' ? 'ios-to-android' : 'android-to-ios');
+exampleBtns.forEach(btn => btn.addEventListener('click', () => {
+  urlInput.value = btn.dataset.example;
+  fetchThemeFromUrl(btn.dataset.example);
+}));
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
 });
 
-// File input
-fileInput.addEventListener('change', (e) => {
-  if (e.target.files.length > 0) handleFile(e.target.files[0]);
-});
-
-// Drag and drop
-uploadArea.addEventListener('dragover', (e) => {
+// A file can be dropped anywhere on the page
+const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+window.addEventListener('dragover', (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
-  uploadArea.classList.add('drag-over');
+  document.body.classList.add('dragging');
 });
-uploadArea.addEventListener('dragleave', () => {
-  uploadArea.classList.remove('drag-over');
+window.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) document.body.classList.remove('dragging');
 });
-uploadArea.addEventListener('drop', (e) => {
+window.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
-  uploadArea.classList.remove('drag-over');
+  document.body.classList.remove('dragging');
   if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
 });
 
-// Remove button
-removeBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  e.preventDefault();
+// Which phone shows on narrow screens
+const viewBtns = document.querySelectorAll('.view-switch button');
+viewBtns.forEach(btn => btn.addEventListener('click', () => {
+  stage.dataset.view = btn.dataset.view;
+  viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+}));
+
+removeBtn.addEventListener('click', () => {
   resetState();
+  urlInput.value = '';
+  sourceEl.focus();
 });
-
-// Convert
 convertBtn.addEventListener('click', performConversion);
-
-// Download
 downloadBtn.addEventListener('click', downloadResult);
-
-uploadArea.addEventListener('click', (e) => {
-  if (e.target === removeBtn || removeBtn.contains(e.target)) {
-    return;
-  }
-  if (parsedTheme) {
-    e.preventDefault();
-  }
+downloadWpBtn.addEventListener('click', downloadWallpaper);
+resultWpThumbBox.addEventListener('click', () => {
+  if (convertedWallpaperData) window.open(resultWpThumb.src, '_blank');
 });
+
+renderPreview(SAMPLE_THEME, true);
 </script>
 </body>
 </html>
