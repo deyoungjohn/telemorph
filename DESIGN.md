@@ -4,6 +4,7 @@ colors:
   light:
     ground: '#eaeff3'
     surface: '#ffffff'
+    hover: '#ffffff'
     ink: '#17212b'
     ink-soft: '#526170'
     line: '#cfd8e0'
@@ -17,20 +18,21 @@ colors:
     error: '#b3261e'
     error-ground: '#fbe9e7'
   dark:
-    ground: '#0e1621'
-    surface: '#17212b'
-    ink: '#f2f6f9'
-    ink-soft: '#9fb0c0'
-    line: '#2a3846'
-    control-line: '#64788b'
-    action: '#f2f6f9'
-    action-hover: '#d3dee7'
-    on-action: '#17212b'
-    switch-track: '#17212b'
-    switch-on: '#34475a'
-    focus: '#5eb5f7'
-    error: '#ffb4ab'
-    error-ground: '#3a1e1e'
+    ground: '#000000'
+    surface: '#0a0a0a'
+    hover: '#1a1a1a'
+    ink: '#ededed'
+    ink-soft: '#a1a1a1'
+    line: '#2a2a2a'
+    control-line: '#707070'
+    action: '#ededed'
+    action-hover: '#cccccc'
+    on-action: '#0a0a0a'
+    switch-track: '#1a1a1a'
+    switch-on: '#404040'
+    focus: '#52a8ff'
+    error: '#ff9592'
+    error-ground: '#2a1314'
 typography:
   display: { fontFamily: Unbounded, fontWeight: 500, letterSpacing: -0.02em }
   body: { fontFamily: Onest, fontSize: 16px, lineHeight: 1.5, weights: [400, 500, 600] }
@@ -61,7 +63,9 @@ Keep decoration out of the page itself: no background animation, no gradients or
 - `action` fills the primary button. It is ink, not a brand color, so it works beside any theme.
 - `control-line` outlines inputs and secondary buttons. `line` is only for dividers.
 - `focus` is only for keyboard focus rings, `error` only for errors.
-- Light and dark follow the device through `prefers-color-scheme`. Every new color needs both values.
+- `hover` fills rows and outlined buttons under the pointer.
+- Dark mode is true black with neutral grays. Don't tint it.
+- The page follows the device until someone uses the header toggle, which sets `data-theme` on `<html>` and is remembered. Every new color needs both values.
 
 Colors inside the phone previews come from the open theme and are set inline by `renderPreview`. Never use page tokens there.
 
@@ -90,6 +94,7 @@ Below 1024px, the Convert button is fixed to the bottom of the screen while a th
 - **Loaded card:** a thumbnail of the wallpaper, the theme name and where it came from. It replaces the drop zone and link field.
 - **Phone previews:** 288 by 572px at most. These are the only elements with a shadow.
 - **Color swatch:** a 36px circle with a plain name and hex value. The whole row opens the color picker.
+- **Theme toggle:** a 44px round button in the header. The new theme rises from the bottom edge in 400ms. It is a plain JavaScript version of beUI's Theme Toggle, rectangle variant.
 - **Icons:** line icons from the SVG symbols at the top of `<body>`, 1.8 stroke.
 - **Dividers:** separate the result with a line rather than another card.
 
@@ -98,4 +103,4 @@ Below 1024px, the Convert button is fixed to the bottom of the screen while a th
 - No sideways scrolling from 320px up.
 - Touch targets are at least 40px tall, 44px or more where there is room.
 - Focus is always visible, and moves to the new content when a theme opens or converts.
-- Animation is limited to the loading spinner and the scroll to the result. Reduced motion is respected.
+- Animation is limited to the loading spinner, the theme change and the scroll to the result. Reduced motion is respected.
