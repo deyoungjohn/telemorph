@@ -1,0 +1,107 @@
+/* Styles for beui.js. Colors come from the page variables in index.html. */
+
+/* ---------- Range slider ---------- */
+.beui-slider {
+  position: relative; height: 44px; overflow: hidden; border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.beui-slider:active { cursor: grabbing; }
+.beui-slider.beui-keyboard { outline: 3px solid var(--focus); outline-offset: 2px; }
+.beui-slider-clip { position: absolute; inset: 0 2px; overflow: hidden; border-radius: 10px; }
+.beui-slider-fill { position: absolute; inset: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.beui-slider-dots { position: absolute; inset: 0 10px; }
+.beui-slider-dots i { position: absolute; top: 50%; width: 4px; height: 4px; border-radius: 50%; translate: -50% -50%; background: color-mix(in srgb, var(--ink) 32%, transparent); }
+.beui-slider-thumb { position: absolute; top: 50%; width: 4px; height: 24px; border-radius: 4px; background: var(--ink); }
+.beui-slider-thumb:focus-visible { outline: none; } /* the whole track shows focus instead */
+
+/* ---------- Color picker ---------- */
+.beui-chip-out { background: transparent !important; border-style: dashed !important; }
+.beui-picker {
+  position: absolute; z-index: 30; width: 288px; padding: 12px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.beui-picker::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  border: 1px solid var(--control-line); border-radius: 16px; background: var(--surface);
+  box-shadow: 0 16px 36px -10px rgb(0 0 0 / 0.4);
+}
+/* Lets the page scroll far enough to clear the bar at the bottom of small screens */
+@media (max-width: 1023px) { .beui-picker::after { content: ''; position: absolute; top: 100%; width: 1px; height: 112px; pointer-events: none; } }
+.beui-area {
+  position: relative; height: 160px; border-radius: 12px; transform-origin: 0 0;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%));
+  cursor: crosshair;
+}
+.beui-area, .beui-hue { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.beui-area-solid { position: absolute; inset: 0; border-radius: inherit; background: var(--color); opacity: 0; pointer-events: none; }
+.beui-area-inner { position: absolute; inset: 0; }
+.beui-hue {
+  position: relative; flex: 1; height: 16px; border-radius: 8px; cursor: pointer;
+  background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
+}
+.beui-hue::before { content: ''; position: absolute; inset: -14px 0; } /* larger touch target */
+.beui-rail { position: absolute; inset: 0 9px; }
+
+.beui-thumb { position: absolute; width: 20px; height: 20px; border-radius: 50%; translate: -50% -50%; }
+.beui-hue .beui-thumb { top: 50%; --thumb: hsl(var(--hue) 100% 50%); }
+.beui-area .beui-thumb { --thumb: var(--color); }
+.beui-thumb-dot {
+  display: block; width: 100%; height: 100%; border: 3px solid #fff; border-radius: 50%; background: var(--thumb);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.25);
+  transition: scale 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.beui-loupe {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); width: 40px; height: 40px; margin-left: -20px;
+  opacity: 0; scale: 0.3; translate: 0 16px; rotate: var(--tilt, 0deg); transform-origin: 50% 130%;
+  pointer-events: none;
+  transition: opacity 0.12s, scale 0.12s, translate 0.12s;
+}
+.beui-loupe span {
+  position: absolute; inset: 0; rotate: -45deg; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+  background: var(--thumb); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15), 0 6px 16px rgb(0 0 0 / 0.28);
+}
+.beui-thumb.dragging .beui-loupe {
+  opacity: 1; scale: 1; translate: 0 0;
+  transition: opacity 0.15s, scale 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), translate 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.beui-thumb.dragging .beui-thumb-dot { scale: 0.78; }
+
+.beui-row { display: flex; align-items: flex-start; gap: 10px; }
+.beui-row:has(.beui-hue) { align-items: center; }
+.beui-round, .beui-picker input {
+  height: 40px; border: 1px solid var(--control-line); border-radius: 20px;
+  background: var(--ground); color: var(--ink); font-size: 14px;
+}
+.beui-round { display: grid; place-items: center; flex: none; width: 40px; overflow: hidden; }
+.beui-round:hover { background: var(--line); }
+.beui-format { width: 52px; font-size: 13px; font-weight: 500; }
+.beui-fields { flex: 1; min-width: 0; display: flex; gap: 8px; }
+.beui-picker input { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.beui-hex { position: relative; flex: 1; min-width: 0; }
+.beui-hex span { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--ink-soft); }
+.beui-hex input { padding: 0 10px 0 27px; }
+.beui-swatch { flex: none; width: 40px; height: 40px; border: 1px solid var(--control-line); border-radius: 50%; background: var(--color); }
+.beui-channel { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; font-size: 12px; color: var(--ink-soft); }
+.beui-channel input { padding: 0 4px; text-align: center; }
+@media (pointer: coarse) { .beui-picker input { font-size: 16px; } } /* or iOS zooms the page */
+
+.beui-presets { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.beui-preset { position: relative; width: 24px; height: 24px; border: 1px solid var(--control-line); border-radius: 50%; background: var(--preset); }
+.beui-preset::before { content: ''; position: absolute; inset: -4px -3px; } /* larger touch target */
+.beui-preset[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.beui-preset:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* The chip arrives as a solid color that dissolves, and the rest follows it in */
+.beui-opening::before { animation: beui-fade 0.16s 0.1s ease-out backwards; }
+.beui-opening .beui-area-solid { animation: beui-fade 0.4s 0.06s cubic-bezier(0.16, 1, 0.3, 1) reverse both; }
+.beui-opening .beui-area-inner { animation: beui-fade 0.2s 0.22s backwards; }
+.beui-opening .beui-item { animation: beui-item 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.beui-opening .beui-item:nth-child(2) { animation-delay: 0.135s; }
+.beui-opening .beui-item:nth-child(3) { animation-delay: 0.17s; }
+.beui-opening .beui-item:nth-child(4) { animation-delay: 0.205s; }
+.beui-closing::before, .beui-closing .beui-item, .beui-closing .beui-area-inner { opacity: 0; transition: opacity 0.1s; }
+.beui-closing .beui-area-solid { opacity: 1; transition: opacity 0.2s; }
+@keyframes beui-fade { from { opacity: 0; } }
+@keyframes beui-item { from { opacity: 0; translate: 0 -6px; filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { .beui-thumb-dot, .beui-loupe { transition: none !important; } .beui-loupe { display: none; } }

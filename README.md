@@ -11,6 +11,8 @@ Convert Telegram themes between **Android** (`.attheme` / `t.me/addtheme/...`) a
 - ⇄ **Bidirectional Conversion**: Convert `.attheme` (Android) to `.tgios-theme` (iOS) and vice versa.
 - 🔗 **Direct URL & Telegram Link Support**: Paste any `https://t.me/addtheme/<slug>` link or direct `.attheme` link.
 - 🎨 **Live Chat Mockup & Preview**: Color swatches and real-time interactive preview showing action bar, message bubbles, wallpapers, and status bar.
+- 🔗 **Color Matching**: Link one color to another, such as the header to the message bar, and they stay in sync.
+- ↩️ **Undo and Redo**: Step back and forward through every edit.
 - 🌈 **Gradient Wallpaper Support**: Extracts 4-color gradient wallpapers from Telegram cloud themes.
 - 🖼️ **Wallpaper Extraction**: Automatically extracts embedded background images (JPEG, PNG, WEBP) from `.attheme` files.
 - 🌗 **Luminance Auto-Detection**: Dynamically configures iOS `statusBarStyle` (`black` / `white`) and `keyboardColor` (`light` / `dark`).
@@ -50,7 +52,8 @@ Then visit `http://localhost:8080`.
 
 | Component | Description |
 |---|---|
-| `index.html` | Client-side application with parser, converter, and preview engine |
+| `index.html` | Client-side application with parser, converter, preview engine and color editor |
+| `beui.js`, `beui.css` | Color picker and range slider, ported from [beUI](https://beui.dev) (MIT) |
 | `api/theme-info.js` | Vercel Serverless Function to fetch and scrape `t.me/addtheme/<slug>` metadata |
 | `api/fetch.js` | Vercel Serverless Function for proxying remote theme files |
 | `server.py` | Standalone Python standard library server for local development |

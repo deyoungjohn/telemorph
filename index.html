@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
+<link href="beui.css" rel="stylesheet">
 
 <style>
   /* The page itself stays neutral. Color comes from the theme on the stage. */
@@ -251,6 +252,22 @@
     .stage[data-view="list"] .chat-mockup { display: none; }
   }
 
+  /* Wide screens keep the canvas in view, with the colors beside it */
+  @media (min-width: 1360px) {
+    .is-loaded .workspace { grid-template-columns: 320px minmax(0, 1fr); gap: 48px; }
+    .is-loaded .editing {
+      --phone: clamp(420px, 100dvh - 250px, 572px);
+      display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 32px; align-items: start;
+    }
+    .is-loaded .canvas { grid-area: 1 / 1; position: sticky; top: 16px; }
+    .is-loaded .stage { padding: 40px 32px 88px; gap: 28px; }
+    .is-loaded .chat-mockup, .is-loaded .chat-list-mockup { height: var(--phone); }
+    .is-loaded .editor { grid-area: 1 / 2; margin-top: 8px; }
+    .is-loaded .color-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    /* The toolbar floats on the canvas, under the phones: 58px heading + 40px padding + phones + 16px */
+    .is-loaded .editing .history { grid-area: 1 / 1; justify-self: center; top: calc(130px + var(--phone)); bottom: auto; margin-top: calc(114px + var(--phone)); }
+  }
+
   /* ---------- Phone mockups (colors are set inline from the theme) ---------- */
   .chat-mockup, .chat-list-mockup {
     position: relative;
@@ -310,25 +327,81 @@
   .editor-group { margin-top: 22px; }
   .color-grid {
     display: grid; gap: 4px 12px; margin: 8px -10px 0;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr));
   }
-  .color-swatch {
-    position: relative;
+  .color-swatch { position: relative; display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+  .swatch-main {
+    position: relative; flex: 1; min-width: 0;
     display: flex; align-items: center; gap: 12px;
-    min-height: 56px; padding: 8px 10px; border-radius: 12px; cursor: pointer;
+    min-height: 56px; padding: 8px 0 8px 10px; border: 0; border-radius: 12px; background: none; text-align: left;
   }
+  .match-btn {
+    display: grid; place-items: center; flex: none;
+    width: 44px; height: 44px; border: 0; border-radius: 10px;
+    background: none; color: var(--ink-soft);
+  }
+  .match-btn:hover { background: var(--line); color: var(--ink); }
+  .match-btn.matched { color: var(--ink); }
   .color-swatch:hover { background: var(--hover); }
-  .color-swatch:focus-within:has(:focus-visible) { outline: 3px solid var(--focus); }
   .swatch-circle { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--control-line); }
-  .swatch-picker-input { position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; opacity: 0; cursor: pointer; }
   .swatch-label { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; }
   .swatch-hex { display: block; font-size: 13px; line-height: 1.3; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
   .opacity-row { margin-top: 24px; max-width: 480px; }
-  .opacity-row > div { display: flex; justify-content: space-between; gap: 16px; }
-  .opacity-row output { color: var(--ink-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
-  .opacity-row label { font-weight: 600; font-size: 15px; }
-  .opacity-slider { display: block; width: 100%; height: 44px; accent-color: var(--action); cursor: pointer; }
+  .opacity-head { margin-bottom: 8px; display: flex; justify-content: space-between; gap: 16px; }
+  .opacity-value { color: var(--ink-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .opacity-head > :first-child { font-weight: 600; font-size: 15px; }
+
+  /* ---------- Matching one color to another ---------- */
+  .match-dialog {
+    position: fixed; inset: auto; margin: 0;
+    width: 340px; max-height: min(70vh, 540px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 18px 10px 10px;
+    border: 1px solid var(--control-line); border-radius: 16px;
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 20px 44px -16px rgb(0 0 0 / 0.45);
+  }
+  .match-dialog::backdrop { background: rgb(0 0 0 / 0.25); }
+  .match-dialog h2, .match-dialog p, .match-dialog h3 { padding-inline: 10px; }
+  .match-dialog h2 { font-size: 17px; }
+  .match-dialog p { margin-top: 2px; font-size: 14px; color: var(--ink-soft); }
+  .match-dialog h3 { margin-top: 14px; font-size: 14px; color: var(--ink-soft); }
+  .match-option {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; min-height: 44px; padding: 6px 10px;
+    border: 0; border-radius: 10px; background: none; text-align: left; font-size: 15px;
+  }
+  .match-option:hover { background: var(--line); }
+  .match-option .swatch-circle { width: 28px; height: 28px; }
+  .match-option .icon { margin-left: auto; }
+  .match-stop { width: calc(100% - 20px); margin: 12px 10px 8px; }
+  @media (min-width: 1024px) { html { scrollbar-gutter: stable; } }
+  html:has(.match-dialog[open]) { overflow: hidden; }
+  @media (max-width: 639px) {
+    .match-dialog {
+      inset: auto 0 0 !important; width: 100%; max-width: none; max-height: 78dvh;
+      border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ---------- Undo and redo, floating over the canvas ---------- */
+  .history { display: none; }
+  .is-loaded .history {
+    position: sticky; z-index: 11; bottom: 20px;
+    display: flex; align-items: center; gap: 2px;
+    width: max-content; margin: 24px auto 0; padding: 5px;
+    border: 1px solid var(--control-line); border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 12px 28px -12px rgb(0 0 0 / 0.4);
+  }
+  .history button {
+    display: grid; place-items: center; width: 46px; height: 44px;
+    border: 0; border-radius: 11px; background: none; font-size: 17px;
+  }
+  .history button:hover { background: var(--line); }
+  .history button[aria-disabled="true"] { opacity: 0.35; cursor: default; background: none; }
+  .history-count { min-width: 5ch; text-align: center; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
   /* ---------- Result ---------- */
   .result-area { display: none; margin-top: 48px; padding-top: 40px; border-top: 1px solid var(--line); scroll-margin-top: 0; }
@@ -356,6 +429,15 @@
       margin: 0; background: var(--ground); border-top: 1px solid var(--line);
       padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom));
     }
+    /* Undo and redo share the bar with the main action */
+    body.is-loaded:not(.is-converted) .convert-bar { padding-left: calc(var(--gutter) + 112px); }
+    body.is-loaded:not(.is-converted) .history {
+      position: fixed; left: var(--gutter); bottom: max(12px, env(safe-area-inset-bottom));
+      height: 54px; margin: 0; padding: 0; gap: 4px;
+      border: 0; background: none; box-shadow: none;
+    }
+    body.is-loaded:not(.is-converted) .history button { height: 54px; width: 48px; }
+    body.is-loaded:not(.is-converted) .history-count { display: none; }
     body.is-loaded:not(.is-converted) .site-footer { padding-bottom: 116px; }
     /* Keep keyboard focus from landing under the bar */
     html:has(.is-loaded) { scroll-padding-bottom: 96px; }
@@ -383,6 +465,9 @@
   <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c1.800 2.500 5.200 2.500 7 0M9 9.500v.5M15 9.500v.5"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5 4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.500 5 20 9.500 15.500 14M20 9.500H10a5.500 5.500 0 0 0 0 11h3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 </svg>
 
@@ -447,7 +532,8 @@
       <p class="status-msg" id="statusMsg" role="status"></p>
     </section>
 
-    <section aria-labelledby="previewThemeTitle">
+    <section class="editing" aria-labelledby="previewThemeTitle">
+      <div class="canvas">
       <div class="stage-head">
         <h2 id="previewThemeTitle">Sample theme</h2>
         <div class="view-switch" role="group" aria-label="Preview screen">
@@ -456,7 +542,14 @@
         </div>
       </div>
       <div class="stage" id="stage" data-view="chat" role="img" aria-label="Preview of the theme on a chat list and a conversation"></div>
+      </div>
       <div class="editor hidden" id="editor"></div>
+      <div class="history" role="group" aria-label="Edit history">
+        <button type="button" id="undoBtn" aria-label="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <span class="history-count" id="historyCount"></span>
+        <button type="button" id="redoBtn" aria-label="Redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      </div>
+      <p class="visually-hidden" id="historyStatus" role="status"></p>
     </section>
   </div>
 
@@ -489,12 +582,19 @@
       </ol>
     </div>
   </section>
+
+  <dialog class="match-dialog" id="matchDialog" aria-labelledby="matchTitle">
+    <h2 id="matchTitle"></h2>
+    <p>It stays in sync when that color changes.</p>
+    <div id="matchOptions"></div>
+  </dialog>
 </main>
 
 <footer class="site-footer">
   <p>Theme files are converted on your device. Links are fetched from Telegram first.</p>
 </footer>
 
+<script src="beui.js"></script>
 <script>
 
 // ============================================================
@@ -509,10 +609,8 @@ let parsedTheme = null;    // { colors: {key: hexARGB}, wallpaperBlob: Blob|null
 let convertedData = null;  // { blob: Blob, filename: string, keyCount: number }
 let customBubbleOpacity = null; // null = use extracted theme opacity; or number 10-100
 let extractedBubbleOpacity = 100; // Original opacity from uploaded theme
-let activeInRGB = { r: 255, g: 255, b: 255 };
-let activeOutRGB = { r: 238, g: 255, b: 222 };
 
-let previewImageUrl = null; // object URL of the wallpaper on the stage
+let previewImage = { blob: null, url: '' }; // the wallpaper image on the stage
 let convertedWallpaperData = null; // { blob: Blob, filename: string }
 
 // --- DOM refs ---
@@ -534,6 +632,12 @@ const convertBtn = $('convertBtn');
 const statusMsg = $('statusMsg');
 const stage = $('stage');
 const editor = $('editor');
+const undoBtn = $('undoBtn');
+const redoBtn = $('redoBtn');
+const historyCount = $('historyCount');
+const historyStatus = $('historyStatus');
+const matchDialog = $('matchDialog');
+const matchOptions = $('matchOptions');
 const previewThemeTitle = $('previewThemeTitle');
 const resultArea = $('resultArea');
 const resultTitle = $('resultTitle');
@@ -1755,6 +1859,7 @@ function generateTgiosTheme385(name, palette, isDark) {
     'chat.historyNav.badgeStroke': accent,
     'passcode.bg.top': bg,
     'passcode.bg.bottom': bg,
+    ...palette.edited,
   };
 
   const templateLines = TGIOS_WORKING_TEMPLATE.split('\n');
@@ -1802,6 +1907,33 @@ function generateTgiosTheme385(name, palette, isDark) {
   }
 
   return result.join('\n');
+}
+
+// Colors with no slot of their own in the palette. They are written only when
+// someone edited them, so untouched themes convert exactly as before.
+function editedIOSColors(theme) {
+  const edited = theme.edited || {};
+  const c = theme.colors;
+  const rgb = (hex) => hex.slice(-6);
+  const out = {};
+  if (edited['Action Bar Title']) out['root.navBar.primaryText'] = rgb(c['actionBarDefaultTitle']);
+  if (edited['Chat List Name']) out['chatList.title'] = rgb(c['chats_name']);
+  if (edited['Chat List Msg']) {
+    out['chatList.messageText'] = rgb(c['chats_message']);
+    out['chatList.dateText'] = rgb(c['chats_message']);
+  }
+  if (edited['Service BG']) {
+    const bg = argbToRgbHex(c['chat_serviceBackground']);
+    const text = isDark(bg) ? 'ffffff' : '000000';
+    for (const wp of ['withDefaultWp', 'withCustomWp']) {
+      const path = `chat.serviceMessage.components.${wp}.`;
+      out[path + 'bg'] = out[path + 'dateFillStatic'] = out[path + 'dateFillFloat'] = bg;
+      out[path + 'primaryText'] = text;
+    }
+    out['chat.serviceMessage.dateText.withWp'] = text;
+    out['chat.serviceMessage.dateText.withoutWp'] = text;
+  }
+  return out;
 }
 
 function convertAndroidToIOS(theme) {
@@ -1908,6 +2040,7 @@ function convertAndroidToIOS(theme) {
       unreadBadgeBg: badgeHex,
       unreadBadgeText: getContrastColor(badgeHex),
       wallpaper: rawWpColors.join(' '),
+      edited: editedIOSColors(theme),
       isDark: theme.isDark
     };
 
@@ -2007,6 +2140,7 @@ function convertAndroidToIOS(theme) {
     unreadBadgeBg: rawBadgeBg,
     unreadBadgeText: rawBadgeText,
     wallpaper: rawWallpaper,
+    edited: editedIOSColors(theme),
     isDark: themeIsDark
   };
 
@@ -2168,169 +2302,13 @@ function applyPickedColorToTheme(theme, label, cleanHex) {
     if (label === 'Wallpaper' && theme.wallpaperColors && theme.wallpaperColors.length > 0) {
       theme.wallpaperColors[0] = cleanHex;
     }
-    if (label === 'In Bubble') {
-      activeInRGB = extractRGB(cleanHex);
-    } else if (label === 'Out Bubble') {
-      activeOutRGB = extractRGB(cleanHex);
-    }
   } else {
     const keys = IOS_COLOR_KEYS[label] || [];
     for (const k of keys) {
       const oldVal = theme.colors[k];
       const alpha = (oldVal && oldVal.length === 8) ? oldVal.substring(0, 2) : '';
-      theme.colors[k] = alpha + cleanHex;
-    }
-    if (label === 'In Bubble') {
-      activeInRGB = extractRGB(cleanHex);
-    } else if (label === 'Out Bubble') {
-      activeOutRGB = extractRGB(cleanHex);
-    }
-  }
-}
-
-function updatePreviewMockupElement(theme, label, newHex, cleanHex) {
-  const curOp = customBubbleOpacity !== null ? customBubbleOpacity : extractedBubbleOpacity;
-  const isDarkColor = isDark(cleanHex);
-
-  switch (label) {
-    case 'Action Bar':
-    case 'Nav Bar': {
-      const hdr = document.querySelector('.chat-mockup .mock-header');
-      if (hdr) hdr.style.background = newHex;
-      const listHdr = document.querySelector('.chat-list-mockup .mock-list-header');
-      if (listHdr) listHdr.style.background = newHex;
-      break;
-    }
-    case 'Action Bar Title':
-    case 'Nav Title': {
-      const hdr = document.querySelector('.chat-mockup .mock-header');
-      if (hdr) hdr.style.color = newHex;
-      const listHdr = document.querySelector('.chat-list-mockup .mock-list-header');
-      if (listHdr) listHdr.style.color = newHex;
-      const listActions = document.querySelector('.chat-list-mockup .mock-list-actions');
-      if (listActions) listActions.style.color = newHex;
-      break;
-    }
-    case 'Accent':
-    case 'Input Accent': {
-      const avatar = document.querySelector('.chat-mockup .mock-avatar');
-      if (avatar) avatar.style.background = newHex;
-      const sendBtn = document.querySelector('.chat-mockup .mock-send-btn');
-      if (sendBtn) sendBtn.style.background = newHex;
-      const checks = document.querySelectorAll('.chat-mockup .bubble-check, .mock-read-check');
-      checks.forEach(c => c.style.color = newHex);
-      const fab = document.getElementById('mockListFab');
-      if (fab) fab.style.background = newHex;
-      const listAvatar = document.querySelector('.chat-list-mockup .mock-list-avatar');
-      if (listAvatar) listAvatar.style.background = newHex;
-      const activeTab = document.querySelector('.mock-bottom-tab.active');
-      if (activeTab) activeTab.style.color = newHex;
-      break;
-    }
-    case 'Chat List BG':
-    case 'List BG': {
-      const listEl = document.getElementById('mockChatList');
-      if (listEl) listEl.style.background = newHex;
-      const chatItems = document.getElementById('mockChatItems');
-      if (chatItems) chatItems.style.background = newHex;
-      const bottomBar = document.getElementById('mockListBottomBar');
-      if (bottomBar) bottomBar.style.background = newHex;
-      const tabs = document.querySelector('.mock-folder-tabs');
-      if (tabs) tabs.style.background = newHex;
-      break;
-    }
-    case 'Chat List Name':
-    case 'Primary Text':
-    case 'Text': {
-      document.querySelectorAll('.mock-chat-name').forEach(el => el.style.color = newHex);
-      const activePill = document.getElementById('mockPillActive');
-      if (activePill) activePill.style.color = newHex;
-      break;
-    }
-    case 'Chat List Msg':
-    case 'Secondary Text': {
-      document.querySelectorAll('.mock-chat-msg, .mock-chat-time').forEach(el => el.style.color = newHex);
-      document.querySelectorAll('.mock-folder-pill:not(.active)').forEach(el => el.style.color = newHex);
-      document.querySelectorAll('.mock-bottom-tab:not(.active)').forEach(el => el.style.color = newHex);
-      break;
-    }
-    case 'Unread Badge': {
-      document.querySelectorAll('.mock-unread-badge, .mock-pill-badge').forEach(el => {
-        el.style.background = newHex;
-        el.style.color = isDarkColor ? '#ffffff' : '#000000';
-      });
-      break;
-    }
-    case 'In Bubble': {
-      const rgb = extractRGB(cleanHex);
-      activeInRGB = rgb;
-      const inCSS = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(curOp / 100).toFixed(2)})`;
-      const bIn1 = document.getElementById('mockBubbleIn1');
-      const bIn2 = document.getElementById('mockBubbleIn2');
-      if (bIn1) bIn1.style.background = inCSS;
-      if (bIn2) bIn2.style.background = inCSS;
-      break;
-    }
-    case 'In Text': {
-      const bIn1 = document.getElementById('mockBubbleIn1');
-      const bIn2 = document.getElementById('mockBubbleIn2');
-      if (bIn1) {
-        bIn1.style.color = newHex;
-        const t = bIn1.querySelector('.bubble-time');
-        if (t) t.style.color = newHex;
-      }
-      if (bIn2) {
-        bIn2.style.color = newHex;
-        const t = bIn2.querySelector('.bubble-time');
-        if (t) t.style.color = newHex;
-      }
-      break;
-    }
-    case 'Out Bubble': {
-      const rgb = extractRGB(cleanHex);
-      activeOutRGB = rgb;
-      const outCSS = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(curOp / 100).toFixed(2)})`;
-      const bOut = document.getElementById('mockBubbleOut');
-      if (bOut) bOut.style.background = outCSS;
-      break;
-    }
-    case 'Out Text': {
-      const bOut = document.getElementById('mockBubbleOut');
-      if (bOut) {
-        bOut.style.color = newHex;
-        const t = bOut.querySelector('.bubble-time');
-        if (t) t.style.color = newHex;
-      }
-      break;
-    }
-    case 'Input Panel': {
-      const bar = document.querySelector('.chat-mockup .mock-input-bar');
-      if (bar) bar.style.background = newHex;
-      const fld = document.querySelector('.chat-mockup .mock-input-field');
-      if (fld) {
-        fld.style.background = isDarkColor ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)';
-        fld.style.color = '#' + getContrastColor(cleanHex);
-      }
-      break;
-    }
-    case 'Wallpaper': {
-      if (!theme.wallpaperBlob) {
-        const many = theme.wallpaperColors && theme.wallpaperColors.length > 1;
-        const css = many ? meshCSS(theme.wallpaperColors) : newHex;
-        const msgs = document.querySelector('.chat-mockup .mock-messages');
-        if (msgs) msgs.style.background = css;
-        stage.style.background = css;
-        loadedThumb.style.background = css;
-      }
-      break;
-    }
-    case 'Service BG': {
-      const srv = document.querySelector('.mock-date span');
-      if (srv) {
-        srv.style.background = newHex;
-        srv.style.color = isDarkColor ? '#fff' : '#000';
-      }
-      break;
+      const rest = oldVal && oldVal.includes(' ') ? oldVal.slice(oldVal.indexOf(' ')) : ''; // other gradient colors
+      theme.colors[k] = alpha + cleanHex + rest;
     }
   }
 }
@@ -2339,12 +2317,10 @@ function updatePreviewMockupElement(theme, label, newHex, cleanHex) {
 //  PREVIEW RENDERING
 // ============================================================
 
-function renderPreview(theme, isSample = false) {
+// The colors people can see and edit, keyed the way the converter knows them
+function getPreviewColors(theme) {
   const colors = theme.colors;
   const isAndroid = theme.sourceFormat === 'attheme' || theme.sourceFormat === 'telegram-slug';
-
-  previewThemeTitle.textContent = isSample ? 'Sample theme' : 'Preview';
-
   let previewColors;
   if (isAndroid) {
     previewColors = {
@@ -2381,6 +2357,16 @@ function renderPreview(theme, isSample = false) {
       'Unread Badge':     colors['chatList.unreadBadgeActiveBg'] || colors['chatList.unreadBadgeActiveBackgroundColor'],
     };
   }
+  return previewColors;
+}
+
+function renderPreview(theme, isSample = false) {
+  const colors = theme.colors;
+  const isAndroid = theme.sourceFormat === 'attheme' || theme.sourceFormat === 'telegram-slug';
+
+  previewThemeTitle.textContent = isSample ? 'Sample theme' : 'Preview';
+
+  const previewColors = getPreviewColors(theme);
 
   const actionBar   = previewColors['Action Bar'] || previewColors['Nav Bar'] || 'ff2ca5e0';
   const actionTitle = previewColors['Action Bar Title'] || previewColors['Nav Title'] || 'ffffffff';
@@ -2408,10 +2394,10 @@ function renderPreview(theme, isSample = false) {
   const currentOpacity = customBubbleOpacity !== null ? customBubbleOpacity : detectedOpacity;
 
   // Apply current opacity to bubble CSS
-  activeInRGB = extractRGB(rawInBubbleHex);
-  activeOutRGB = extractRGB(rawOutBubbleHex);
-  const inBubbleCSS = `rgba(${activeInRGB.r}, ${activeInRGB.g}, ${activeInRGB.b}, ${(currentOpacity / 100).toFixed(2)})`;
-  const outBubbleCSS = `rgba(${activeOutRGB.r}, ${activeOutRGB.g}, ${activeOutRGB.b}, ${(currentOpacity / 100).toFixed(2)})`;
+  const inRGB = extractRGB(rawInBubbleHex);
+  const outRGB = extractRGB(rawOutBubbleHex);
+  const inBubbleCSS = `rgba(${inRGB.r}, ${inRGB.g}, ${inRGB.b}, ${(currentOpacity / 100).toFixed(2)})`;
+  const outBubbleCSS = `rgba(${outRGB.r}, ${outRGB.g}, ${outRGB.b}, ${(currentOpacity / 100).toFixed(2)})`;
 
   const inTextCSS = hexToCSS(inText);
   const outTextCSS = hexToCSS(outText);
@@ -2436,9 +2422,11 @@ function renderPreview(theme, isSample = false) {
   const wpValue = previewColors['Wallpaper'] || 'ffd3e8f0';
   let wallpaperCSS;
   if (theme.wallpaperBlob) {
-    if (previewImageUrl) URL.revokeObjectURL(previewImageUrl);
-    previewImageUrl = URL.createObjectURL(theme.wallpaperBlob);
-    wallpaperCSS = `url('${previewImageUrl}') center/cover no-repeat`;
+    if (previewImage.blob !== theme.wallpaperBlob) {
+      if (previewImage.url) URL.revokeObjectURL(previewImage.url);
+      previewImage = { blob: theme.wallpaperBlob, url: URL.createObjectURL(theme.wallpaperBlob) };
+    }
+    wallpaperCSS = `url('${previewImage.url}') center/cover no-repeat`;
   } else if (theme.wallpaperColors && theme.wallpaperColors.length > 1) {
     wallpaperCSS = meshCSS(theme.wallpaperColors);
   } else if (wpValue.includes(' ')) {
@@ -2484,7 +2472,7 @@ function renderPreview(theme, isSample = false) {
         <div class="mock-list-actions" style="color:${actionTitleCSS}">${icon('search')}</div>
       </div>
       <div class="mock-folder-tabs" style="border-bottom:1px solid ${listDividerCSS}; background:${chatListBgCSS}">
-        <div class="mock-folder-pill active" id="mockPillActive" style="background:${activePillBgCSS}; color:${chatListNameCSS}">All <span class="mock-pill-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">4</span></div>
+        <div class="mock-folder-pill active" id="mockPillActive" style="background:${activePillBgCSS}; color:${hexToCSS(previewColors['Text'] || chatListName)}">All <span class="mock-pill-badge" style="background:${unreadBadgeCSS}; color:${unreadBadgeTextCSS}">4</span></div>
         <div class="mock-folder-pill" style="color:${chatListMsgCSS}">Personal</div>
         <div class="mock-folder-pill" style="color:${chatListMsgCSS}">Work</div>
       </div>
@@ -2532,8 +2520,6 @@ function renderPreview(theme, isSample = false) {
       </div>
     </div>`;
 
-  if (isSample) return;
-  renderEditor(theme, previewColors, currentOpacity);
 }
 
 function icon(name) {
@@ -2565,67 +2551,276 @@ const COLOR_GROUPS = {
   },
 };
 
-function renderEditor(theme, previewColors, opacity) {
+const COLOR_NAMES = Object.assign({}, ...Object.values(COLOR_GROUPS));
+const opacityLabel = (v) => `${v}%` + (v === extractedBubbleOpacity ? ' (original)' : '');
+
+let opacitySlider = null;
+
+// Pickers show no alpha, and gradients are edited through their first color
+const shownColor = (raw) => '#' + raw.split(' ')[0].slice(-6).toLowerCase();
+
+// Each color the editor shows, once, named after where it is used
+function themeSwatches(theme) {
+  const colors = getPreviewColors(theme);
+  const found = new Map();
+  editor.querySelectorAll('.swatch-main').forEach(({ dataset: { label } }) => {
+    const hex = shownColor(colors[label]);
+    found.set(hex, [...(found.get(hex) || []), COLOR_NAMES[label]]);
+  });
+  return [...found].map(([hex, names]) => ({ hex, name: names.join(', ') }));
+}
+
+function renderEditor(theme) {
+  theme.links = {};  // { color: the color it matches }
+  theme.edited = {}; // colors changed by hand
+
   // A photo wallpaper covers the wallpaper color, so there is nothing to edit
   const photoWallpaper = theme.wallpaperBlob && !theme.wallpaperGenerated;
+  const previewColors = getPreviewColors(theme);
 
   const groupsHTML = Object.entries(COLOR_GROUPS).map(([group, names]) => {
     const swatches = Object.entries(names).map(([key, name]) => {
       const raw = previewColors[key];
       if (!raw || (key === 'Wallpaper' && photoWallpaper)) return '';
-      const hex = raw.split(' ')[0];
-      const displayHex = '#' + hex.slice(-6); // the picker has no alpha channel
-      if (!/^#[0-9a-f]{6}$/i.test(displayHex)) return '';
+      if (!/^[0-9a-f]{6}$/i.test(raw.split(' ')[0].slice(-6))) return '';
       return `
-        <label class="color-swatch">
-          <span class="swatch-circle" style="background:${hexToCSS(hex)}"></span>
-          <input type="color" class="swatch-picker-input" value="${displayHex}" data-label="${key}">
-          <span><span class="swatch-label">${name}</span><span class="swatch-hex">${displayHex}</span></span>
-        </label>`;
+        <div class="color-swatch">
+          <button type="button" class="swatch-main" data-label="${key}" aria-haspopup="dialog" aria-expanded="false">
+            <span class="swatch-circle"></span>
+            <span><span class="swatch-label">${name}</span><span class="swatch-hex"></span></span>
+          </button>
+          <button type="button" class="match-btn" data-match="${key}" aria-haspopup="dialog">${icon('link')}</button>
+        </div>`;
     }).join('');
     return swatches.trim() ? `<div class="editor-group"><h3>${group}</h3><div class="color-grid">${swatches}</div></div>` : '';
   }).join('');
 
-  const opacityLabel = (v) => `${v}%` + (v === extractedBubbleOpacity ? ' (original)' : '');
-
   editor.innerHTML = `
     <h2>Colors</h2>
-    <p class="editor-intro">Select a color to change it. The preview updates as you go.</p>
+    <p class="editor-intro">Select a color to change it. The link button matches it to another one.</p>
     ${groupsHTML}
     <div class="opacity-row">
-      <div><label for="bubbleOpacitySlider">Bubble opacity</label><output id="bubbleOpacityBadge" for="bubbleOpacitySlider">${opacityLabel(opacity)}</output></div>
-      <input type="range" class="opacity-slider" id="bubbleOpacitySlider" min="10" max="100" value="${opacity}">
+      <div class="opacity-head"><span>Bubble opacity</span><span class="opacity-value" id="bubbleOpacityBadge"></span></div>
+      <div id="bubbleOpacitySlider"></div>
     </div>`;
 
-  document.getElementById('bubbleOpacitySlider').addEventListener('input', (e) => {
-    const val = parseInt(e.target.value, 10);
-    customBubbleOpacity = val;
-    document.getElementById('bubbleOpacityBadge').textContent = opacityLabel(val);
-    const css = (c) => `rgba(${c.r}, ${c.g}, ${c.b}, ${(val / 100).toFixed(2)})`;
-    document.getElementById('mockBubbleIn1').style.background = css(activeInRGB);
-    document.getElementById('mockBubbleIn2').style.background = css(activeInRGB);
-    document.getElementById('mockBubbleOut').style.background = css(activeOutRGB);
-    clearResult();
+  // Dragging sends many changes. They become one step in the history when the
+  // person lets go.
+  opacitySlider = BeUI.rangeSlider($('bubbleOpacitySlider'), {
+    min: 10, max: 100, step: 5, value: extractedBubbleOpacity,
+    label: 'Bubble opacity', format: opacityLabel,
+    onInput(value) {
+      customBubbleOpacity = value;
+      pendingEdit = 'Bubble opacity';
+      showEdit(theme);
+    },
+    onCommit: commitPending,
   });
+  refreshEditor(theme);
 
-  editor.querySelectorAll('.swatch-picker-input').forEach(input => {
-    input.addEventListener('input', () => {
-      const label = input.dataset.label;
-      const newHex = input.value.toLowerCase();
-      const cleanHex = newHex.slice(1);
-      const swatch = input.closest('.color-swatch');
-      swatch.querySelector('.swatch-circle').style.background = newHex;
-      swatch.querySelector('.swatch-hex').textContent = newHex;
+  editor.querySelectorAll('.swatch-main').forEach(btn => {
+    const label = btn.dataset.label;
+    btn.addEventListener('click', () => BeUI.openColorPicker({
+      anchor: btn,
+      chip: btn.querySelector('.swatch-circle'),
+      host: btn.parentElement,
+      value: shownColor(getPreviewColors(theme)[label]),
+      label: `${COLOR_NAMES[label]} color`,
+      presets: themeSwatches(theme),
+      presetsLabel: 'Colors in this theme',
+      onInput(hex) {
+        delete theme.links[label]; // picking a color by hand ends the match
+        setColor(theme, label, hex.slice(1));
+        pendingEdit = `${COLOR_NAMES[label]} color`;
+        showEdit(theme);
+      },
+      onCommit: commitPending,
+    }));
+  });
+  editor.querySelectorAll('.match-btn').forEach(btn => {
+    btn.addEventListener('click', () => openMatchDialog(theme, btn));
+  });
+}
 
-      // A generated wallpaper is redrawn from its colors at conversion time
-      if (label === 'Wallpaper' && theme.wallpaperGenerated) {
-        theme.wallpaperBlob = null;
-      }
-      applyPickedColorToTheme(theme, label, cleanHex);
-      updatePreviewMockupElement(theme, label, newHex, cleanHex);
-      clearResult();
+// Bring every control in line with the theme
+function refreshEditor(theme) {
+  const previewColors = getPreviewColors(theme);
+  editor.querySelectorAll('.color-swatch').forEach(swatch => {
+    const main = swatch.querySelector('.swatch-main');
+    const btn = swatch.querySelector('.match-btn');
+    const label = main.dataset.label;
+    const hex = previewColors[label].split(' ')[0];
+    const shown = shownColor(hex);
+    const source = theme.links[label];
+    BeUI.syncColorPicker(main, shown);
+    swatch.querySelector('.swatch-circle').style.background = hexToCSS(hex);
+    swatch.querySelector('.swatch-hex').textContent = source ? `Same as ${COLOR_NAMES[source]}` : shown;
+    btn.classList.toggle('matched', Boolean(source));
+    btn.title = source ? `Matches ${COLOR_NAMES[source]}` : 'Match another color';
+    btn.setAttribute('aria-label', source
+      ? `${COLOR_NAMES[label]} matches ${COLOR_NAMES[source]}. Change`
+      : `Match ${COLOR_NAMES[label]} to another color`);
+  });
+  const opacity = customBubbleOpacity !== null ? customBubbleOpacity : extractedBubbleOpacity;
+  opacitySlider.set(opacity);
+  $('bubbleOpacityBadge').textContent = opacityLabel(opacity);
+}
+
+function setColor(theme, label, cleanHex) {
+  // A generated wallpaper is redrawn from its colors at conversion time
+  if (label === 'Wallpaper' && theme.wallpaperGenerated) theme.wallpaperBlob = null;
+  applyPickedColorToTheme(theme, label, cleanHex);
+  theme.edited[label] = true;
+  for (const [follower, source] of Object.entries(theme.links)) {
+    if (source === label) setColor(theme, follower, cleanHex);
+  }
+}
+
+let editFrame = 0;
+function showEdit(theme) {
+  clearResult();
+  updateHistoryButtons();
+  cancelAnimationFrame(editFrame);
+  editFrame = requestAnimationFrame(() => {
+    if (theme !== parsedTheme) return;
+    renderPreview(theme);
+    refreshEditor(theme);
+  });
+}
+
+// ============================================================
+//  MATCHING COLORS
+// ============================================================
+
+// True when `label` already follows `other`, directly or through another color
+function follows(theme, label, other) {
+  for (let at = theme.links[label]; at; at = theme.links[at]) {
+    if (at === other) return true;
+  }
+  return false;
+}
+
+function openMatchDialog(theme, btn) {
+  BeUI.closeColorPicker();
+  commitPending();
+  const label = btn.dataset.match;
+  const name = COLOR_NAMES[label];
+  const current = theme.links[label];
+  const previewColors = getPreviewColors(theme);
+  const available = new Set([...editor.querySelectorAll('[data-match]')].map(b => b.dataset.match));
+
+  $('matchTitle').textContent = `Match ${name} to`;
+  matchOptions.innerHTML = Object.entries(COLOR_GROUPS).map(([group, names]) => {
+    const options = Object.entries(names)
+      .filter(([key]) => key !== label && available.has(key) && !follows(theme, key, label))
+      .map(([key, optionName]) => `
+        <button type="button" class="match-option" data-source="${key}" ${key === current ? 'aria-current="true"' : ''}>
+          <span class="swatch-circle" style="background:${shownColor(previewColors[key])}"></span>
+          ${optionName}${key === current ? icon('check') : ''}
+        </button>`).join('');
+    return options && `<h3>${group}</h3>${options}`;
+  }).join('') + (current ? '<button type="button" class="btn btn-secondary match-stop">Stop matching</button>' : '');
+
+  const finish = (step) => {
+    matchDialog.close();
+    addStep(step);
+    showEdit(theme);
+  };
+  matchOptions.querySelectorAll('.match-option').forEach(option => {
+    option.addEventListener('click', () => {
+      const source = option.dataset.source;
+      if (source === current) { matchDialog.close(); return; }
+      theme.links[label] = source;
+      setColor(theme, label, shownColor(getPreviewColors(theme)[source]).slice(1));
+      finish(`${name} matched to ${COLOR_NAMES[source]}`);
     });
   });
+  const stop = matchOptions.querySelector('.match-stop');
+  if (stop) stop.addEventListener('click', () => {
+    delete theme.links[label];
+    finish(`${name} no longer matched`);
+  });
+
+  matchDialog.showModal();
+  matchDialog.scrollTop = 0;
+  // Beside its button on wide screens. Narrow screens use a bottom sheet (CSS).
+  const at = btn.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: h } = matchDialog;
+  const below = at.bottom + 8;
+  const top = below + h <= innerHeight - 12 ? below : Math.max(12, Math.min(at.top - h - 8, innerHeight - h - 12));
+  matchDialog.style.left = `${Math.max(12, Math.min(at.right - w, document.documentElement.clientWidth - w - 12))}px`;
+  matchDialog.style.top = `${top}px`;
+}
+
+// ============================================================
+//  UNDO AND REDO
+// ============================================================
+
+let edits = [];         // [{ name, state }], the first one is the theme as opened
+let editIndex = 0;
+let pendingEdit = null; // name of a change that is still being dragged
+
+function takeState(theme) {
+  return {
+    colors: { ...theme.colors },
+    wallpaperColors: theme.wallpaperColors && [...theme.wallpaperColors],
+    wallpaperBlob: theme.wallpaperBlob,
+    links: { ...theme.links },
+    edited: { ...theme.edited },
+    opacity: customBubbleOpacity,
+  };
+}
+
+function startHistory(theme) {
+  edits = [{ name: '', state: takeState(theme) }];
+  editIndex = 0;
+  pendingEdit = null;
+  historyStatus.textContent = '';
+  updateHistoryButtons();
+}
+
+function addStep(name) {
+  edits = [...edits.slice(0, editIndex + 1), { name, state: takeState(parsedTheme) }].slice(-200);
+  editIndex = edits.length - 1;
+  updateHistoryButtons();
+}
+
+function commitPending() {
+  if (!pendingEdit || !parsedTheme) return;
+  const name = pendingEdit;
+  pendingEdit = null;
+  addStep(name);
+}
+
+function stepHistory(direction) {
+  commitPending();
+  const next = editIndex + direction;
+  if (!parsedTheme || !edits[next]) return;
+  const name = edits[direction < 0 ? editIndex : next].name;
+  editIndex = next;
+
+  const { opacity, colors, links, edited, wallpaperColors, wallpaperBlob } = edits[next].state;
+  Object.assign(parsedTheme, {
+    colors: { ...colors }, links: { ...links }, edited: { ...edited }, wallpaperBlob,
+    wallpaperColors: wallpaperColors && [...wallpaperColors],
+  });
+  customBubbleOpacity = opacity;
+  historyStatus.textContent = `${direction < 0 ? 'Undid' : 'Redid'}: ${name}`;
+  showEdit(parsedTheme);
+}
+
+function updateHistoryButtons() {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const undoName = pendingEdit || (editIndex > 0 && edits[editIndex].name);
+  const redoName = !pendingEdit && edits[editIndex + 1] && edits[editIndex + 1].name;
+  const set = (btn, action, name, keys) => {
+    btn.setAttribute('aria-disabled', String(!name));
+    btn.setAttribute('aria-label', name ? `${action}: ${name}` : action);
+    btn.title = name ? `${action}: ${name} (${keys})` : `Nothing to ${action.toLowerCase()}`;
+  };
+  set(undoBtn, 'Undo', undoName, mac ? '⌘Z' : 'Ctrl+Z');
+  set(redoBtn, 'Redo', redoName, mac ? '⇧⌘Z' : 'Ctrl+Shift+Z');
+  historyCount.textContent = `${editIndex} / ${edits.length - 1}`;
 }
 
 // ============================================================
@@ -2841,9 +3036,11 @@ function resetState() {
   clearResult();
   showStatus('', '');
   document.body.classList.remove('is-loaded');
+  edits = [];
   sourceEl.classList.remove('hidden');
   loadedEl.classList.add('hidden');
   editor.classList.add('hidden');
+  BeUI.closeColorPicker();
   editor.innerHTML = '';
   renderPreview(SAMPLE_THEME, true);
 }
@@ -2866,6 +3063,8 @@ function showLoaded(name, detail, fromLink) {
   editor.classList.remove('hidden');
   document.body.classList.add('is-loaded');
   renderPreview(parsedTheme);
+  renderEditor(parsedTheme);
+  startHistory(parsedTheme);
   loadedEl.focus({ preventScroll: true });
 }
 
@@ -2913,6 +3112,7 @@ function openThemeData(arrayBuffer, isIOS, name) {
 
 async function performConversion() {
   if (!parsedTheme) return;
+  commitPending();
 
   try {
     let resultBlob, resultFilename, keyCount;
@@ -3064,6 +3264,21 @@ viewBtns.forEach(btn => btn.addEventListener('click', () => {
   stage.dataset.view = btn.dataset.view;
   viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
 }));
+
+undoBtn.addEventListener('click', () => stepHistory(-1));
+redoBtn.addEventListener('click', () => stepHistory(1));
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !parsedTheme || matchDialog.open) return;
+  if (e.target.matches('input')) return; // text fields have their own undo
+  const key = e.key.toLowerCase();
+  const direction = key === 'z' ? (e.shiftKey ? 1 : -1) : key === 'y' && !e.shiftKey ? 1 : 0;
+  if (!direction) return;
+  e.preventDefault();
+  stepHistory(direction);
+});
+matchDialog.addEventListener('click', (e) => {
+  if (e.target === matchDialog) matchDialog.close(); // a press outside the panel
+});
 
 removeBtn.addEventListener('click', () => {
   resetState();

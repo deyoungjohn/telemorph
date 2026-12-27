@@ -83,7 +83,8 @@ Colors inside the phone previews come from the open theme and are set inline by 
 |---|---|
 | Below 640px | One column. The stage runs edge to edge and shows one phone at a time, with a Conversation / Chat list switch. |
 | 640 to 1023px | One column. Both phones sit side by side. |
-| 1024px and up | A sticky panel (320 to 392px) on the left. The stage and color editor are on the right. |
+| 1024 to 1359px | A sticky panel (320 to 392px) on the left. The stage and color editor are on the right. |
+| 1360px and up | Same until a theme opens. Then the stage stays in view in the middle, with the colors in a 280px column beside it. |
 
 Below 1024px, the Convert button is fixed to the bottom of the screen while a theme is open. The result section becomes two columns at 900px.
 
@@ -92,8 +93,11 @@ Below 1024px, the Convert button is fixed to the bottom of the screen while a th
 - **Buttons:** 48px minimum height, 12px corners. Primary is filled, secondary is outlined. One primary button per step.
 - **Drop zone:** dashed outline, solid on hover or while a file is dragged. Files can be dropped anywhere on the page.
 - **Loaded card:** a thumbnail of the wallpaper, the theme name and where it came from. It replaces the drop zone and link field.
-- **Phone previews:** 288 by 572px at most. These are the only elements with a shadow.
-- **Color swatch:** a 36px circle with a plain name and hex value. The whole row opens the color picker.
+- **Phone previews:** 288 by 572px at most. Only these and floating panels have a shadow.
+- **Color swatch:** a 36px circle with a plain name and hex value. The row opens the color picker. The link button beside it matches the color to another one, and the hex value then reads "Same as Message bar".
+- **Color picker and slider:** plain JavaScript versions of beUI's Color Picker and Range Slider. The swatch circle grows into the picker, and its presets are the colors already in the theme. The slider moves in steps of 5%.
+- **Match list:** opens beside its button, or as a bottom sheet below 640px.
+- **Undo and redo:** a small toolbar with a step count. It floats on the canvas, and joins the Convert bar below 1024px.
 - **Theme toggle:** a 44px round button in the header. The new theme rises from the bottom edge in 400ms. It is a plain JavaScript version of beUI's Theme Toggle, rectangle variant.
 - **Icons:** line icons from the SVG symbols at the top of `<body>`, 1.8 stroke.
 - **Dividers:** separate the result with a line rather than another card.
@@ -103,4 +107,4 @@ Below 1024px, the Convert button is fixed to the bottom of the screen while a th
 - No sideways scrolling from 320px up.
 - Touch targets are at least 40px tall, 44px or more where there is room.
 - Focus is always visible, and moves to the new content when a theme opens or converts.
-- Animation is limited to the loading spinner, the theme change and the scroll to the result. Reduced motion is respected.
+- Animation is limited to the loading spinner, the theme change, the scroll to the result, and the picker and slider responding to a press. Reduced motion is respected.
